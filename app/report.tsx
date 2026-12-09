@@ -30,6 +30,7 @@ import { InspectDialog } from "./inspect-dialog";
 import { ReportProblem } from "./report-problem";
 import { SevIcon } from "./sev-icon";
 import { GitHubMark } from "./github-mark";
+import { StarAsk } from "./star-ask";
 import type { Inspection } from "@/lib/inspection/types";
 import { BUCKETS, bucketOf, fixFirst, triage, verdict, type Teaser } from "@/lib/inspection/labels";
 import { Chat } from "./chat";
@@ -2218,6 +2219,7 @@ function DidItWork({ repo, os, votes, onVotes, steps, version }: { repo: string;
           {here ? `On ${OS_LABEL[os]}: ${here.worked} got it running, ${here.stuck} got stuck.` : `No reports for ${OS_LABEL[os]} yet.`}
           {voted === "stuck" && " Tell us which step failed and we'll fix the manual, or ask the AI below."}
         </p>
+        {voted === "worked" && <StarAsk />}
         {voted !== "stuck" && (
           <ReportProblem mode="manual" manual={{ repo, os, steps, version }} kind="other" className="link vote-report">
             Something wrong with this manual?

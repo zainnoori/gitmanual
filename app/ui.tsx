@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { markStarred } from "./star-ask";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { compactCount } from "@/lib/format";
@@ -218,6 +219,7 @@ export function NavLinks({ repo, stars, extension, pro }: { repo: string | null;
             href={repo}
             target="_blank"
             rel="noreferrer"
+            onClick={markStarred}
             aria-label={stars !== null ? `Star gitmanual on GitHub (${stars} stars)` : "gitmanual on GitHub"}
           >
             <span className="nav-gh-label">

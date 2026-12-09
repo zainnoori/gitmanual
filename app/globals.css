@@ -2440,3 +2440,17 @@ th.col-num .th-sort { flex-direction: row-reverse; }
 .views-admin p { margin: 0; color: var(--pencil); line-height: 1.45; }
 .views-admin a { color: var(--ink); }
 @media print { .views-admin { display: none; } }
+
+/* Asking for a GitHub star (app/star-ask.tsx) */
+.star-ask { margin: 8px 0 0; font-size: var(--fs-small); color: var(--pencil); display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.star-btn { display: inline-flex; align-items: center; gap: 6px; background: var(--maybe); }
+.star-nudge { position: fixed; right: 32px; bottom: 128px; z-index: 40; width: min(320px, calc(100vw - 32px)); padding: 14px 16px; background: var(--sheet); border: 2px solid var(--ink); border-radius: 14px; box-shadow: var(--hard); display: grid; gap: 10px; justify-items: start; font-size: var(--fs-small); animation: star-in 0.25s ease-out; }
+.star-nudge p { margin: 0; padding-right: 18px; line-height: 1.45; color: var(--pencil); }
+.star-nudge b { color: var(--ink); }
+.star-nudge-x { position: absolute; top: 6px; right: 8px; width: 28px; height: 28px; border: 0; background: none; font-size: 20px; line-height: 1; color: var(--pencil); cursor: pointer; border-radius: 6px; }
+.star-nudge-x:hover { color: var(--ink); }
+.star-nudge-x:focus-visible { outline: 2px solid var(--wrench); outline-offset: 2px; }
+@keyframes star-in { from { opacity: 0; transform: translateY(8px); } }
+@media (prefers-reduced-motion: reduce) { .star-nudge { animation: none; } }
+@media print { .star-nudge { display: none; } }
+@media (max-width: 640px) { .star-nudge { right: 16px; } }

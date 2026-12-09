@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { SIGNED_IN_COOKIE } from "@/lib/site";
+import { StarNudge } from "./star-ask";
 
 // Real views for a manual: counted once the page has been on screen for SEEN_MS, from the browser, so crawlers,
 // prefetches, server loads and API calls aren't (app/api/view). Not counted in `next dev`: that server may use the
@@ -35,7 +36,12 @@ export function ManualViews({ repo }: { repo: string }) {
     };
   }, [repo]);
 
-  return <AdminViews repo={repo} />;
+  return (
+    <>
+      <AdminViews repo={repo} />
+      <StarNudge key={repo} />
+    </>
+  );
 }
 
 const n = (x: number) => x.toLocaleString();
