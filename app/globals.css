@@ -2427,3 +2427,16 @@ th.col-num .th-sort { flex-direction: row-reverse; }
 .sp-row-actions { white-space: nowrap; }
 .sp-row-actions .link + .link { margin-left: 12px; }
 @media (max-width: 640px) { .sp-grid { grid-template-columns: 1fr; } }
+
+/* Both view counts on a manual, for admins only (app/views.tsx) */
+.views-admin { position: fixed; left: 16px; bottom: 16px; z-index: 40; max-width: min(360px, calc(100vw - 32px)); padding: 8px 12px; background: var(--sheet); border: 2px solid var(--ink); border-radius: 12px; box-shadow: var(--hard); font-size: var(--fs-meta); }
+.views-admin summary { cursor: pointer; font-weight: 600; }
+.views-admin summary:focus-visible { outline: 2px solid var(--wrench); outline-offset: 3px; border-radius: 6px; }
+.views-admin-tag { padding: 1px 7px; margin-right: 4px; border: 1.5px solid var(--ink); border-radius: 999px; background: var(--maybe); font: 700 var(--fs-label) var(--mono); letter-spacing: 0.06em; text-transform: uppercase; }
+.views-admin table { width: 100%; margin: 10px 0 8px; border-collapse: collapse; }
+.views-admin th, .views-admin td { padding: 4px 6px; text-align: left; border-top: 1px solid var(--line); }
+.views-admin thead th { border-top: 0; font: 600 var(--fs-label) var(--mono); text-transform: uppercase; color: var(--pencil); }
+.views-admin td { font-variant-numeric: tabular-nums; text-align: right; }
+.views-admin p { margin: 0; color: var(--pencil); line-height: 1.45; }
+.views-admin a { color: var(--ink); }
+@media print { .views-admin { display: none; } }

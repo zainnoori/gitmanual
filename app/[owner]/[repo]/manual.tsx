@@ -1,4 +1,5 @@
 import { forBrowser } from "@/lib/page-data";
+import { ManualViews } from "../../views";
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { notFound, permanentRedirect } from "next/navigation";
@@ -145,6 +146,7 @@ export async function RepoManual({ params, searchParams }: Props) {
   return (
     <>
       {"data" in r && <JsonLd data={r.data} os={initialOs} osPage={osPage} />}
+      {"data" in r && !ref && <ManualViews repo={r.data.meta.fullName} />}
       <ReportView
         key={`${owner}/${repo}/${ref ?? ""}`}
         owner={owner}

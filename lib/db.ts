@@ -220,6 +220,19 @@ const SCHEMA = `
     created_at INTEGER NOT NULL,
     updated_at INTEGER NOT NULL
   );
+  CREATE TABLE IF NOT EXISTS repo_daily (
+    key TEXT NOT NULL,              -- lower-case owner/repo
+    day TEXT NOT NULL,              -- YYYY-MM-DD, UTC
+    views INTEGER NOT NULL DEFAULT 0,    -- seen in a browser (lib/views.ts), not server loads
+    visitors INTEGER NOT NULL DEFAULT 0, -- different people that day (a person counts once a day)
+    PRIMARY KEY (key, day)
+  );
+  CREATE INDEX IF NOT EXISTS repo_daily_day ON repo_daily (day);
+  CREATE TABLE IF NOT EXISTS view_seen (
+    h TEXT PRIMARY KEY,             -- hash of a daily secret, the day, the visitor's IP and browser, and the repo: never the IP itself
+    day TEXT NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS view_seen_day ON view_seen (day);
   CREATE TABLE IF NOT EXISTS inspection_snapshots (
     key TEXT NOT NULL,              -- lower-case owner/repo
     scanned_at INTEGER NOT NULL,
@@ -234,7 +247,7 @@ const store = globalThis as typeof globalThis & { gitmanualDb?: Promise<Client |
 
 const DB_TIMEOUT_MS = 15_000;
 // Bump when SCHEMA, the added columns or the indexes below change, so the next start runs the setup once.
-const SCHEMA_VERSION = 13; // 2: purchases, 3: problems, 4: problems.page, 5: problems.mode and name (the contact form), 6: cleanup indexes, no repos_stars, 7: fb_posts_list, 8: email_log, 9: health_marks, 10: repo_gone, 11: repo_summaries, 12: site_settings, 13: sponsors
+const SCHEMA_VERSION = 14; // 2: purchases, 3: problems, 4: problems.page, 5: problems.mode and name (the contact form), 6: cleanup indexes, no repos_stars, 7: fb_posts_list, 8: email_log, 9: health_marks, 10: repo_gone, 11: repo_summaries, 12: site_settings, 13: sponsors, 14: repo_daily and view_seen (real views)
 
 function db(): Promise<Client | null> {
   store.gitmanualDb ??= (async () => {
@@ -1966,5 +1979,80 @@ export async function sponsorUrl(id: number): Promise<string | null> {
   return safely(null, async (c) => {
     const { rows } = await c.execute({ sql: "SELECT url FROM sponsors WHERE id = ?", args: [id] });
     return rows.length ? String(rows[0].url) : null;
+  });
+}
+
+// Real views (lib/views.ts): one per manual seen in a browser, and a visitor once per repo per day.
+// `seen` is a hash that changes every day (see countRealView in app/api/view). Unknown repos aren't counted.
+// One round trip: the visitor's mark goes in first, and changes() tells the second statement whether it was new.
+export async function countRealView(key: string, seen: string, day: string): Promise<void> {
+  await safely(null, async (c) => {
+    await c.batch(
+      [
+        { sql: "INSERT OR IGNORE INTO view_seen (h, day) SELECT ?, ? WHERE EXISTS (SELECT 1 FROM repos WHERE key = ?)", args: [seen, day, key] },
+        {
+          sql: `INSERT INTO repo_daily (key, day, views, visitors) SELECT ?, ?, 1, changes() WHERE EXISTS (SELECT 1 FROM repos WHERE key = ?)
+                ON CONFLICT (key, day) DO UPDATE SET views = views + 1, visitors = visitors + excluded.visitors`,
+          args: [key, day, key],
+        },
+      ],
+      "write",
+    ).catch((e) => {
+      // Quiet on a server started before SCHEMA_VERSION 14 (it has no tables yet); anything else is reported.
+      if (!/no such table/i.test(String(e))) throw e;
+    });
+    // Yesterday's marks are no use today; cleared now and then rather than on every view.
+    if (Math.random() < 0.01) await c.execute({ sql: "DELETE FROM view_seen WHERE day < ?", args: [day] });
+    return null;
+  });
+}
+
+export type RepoViews = {
+  key: string;
+  serverLoads: number; // the old count (repos.views): every server load since the manual was added, for ranking
+  week: { views: number; visitors: number };
+  month: { views: number; visitors: number };
+  total: { views: number; visitors: number };
+};
+
+const sinceDay = (days: number, now = Date.now()) => new Date(now - (days - 1) * 864e5).toISOString().slice(0, 10);
+
+const viewSums = (week: string, month: string) => `
+  COALESCE(SUM(CASE WHEN d.day >= '${week}' THEN d.views END), 0) AS wv,
+  COALESCE(SUM(CASE WHEN d.day >= '${week}' THEN d.visitors END), 0) AS wu,
+  COALESCE(SUM(CASE WHEN d.day >= '${month}' THEN d.views END), 0) AS mv,
+  COALESCE(SUM(CASE WHEN d.day >= '${month}' THEN d.visitors END), 0) AS mu,
+  COALESCE(SUM(d.views), 0) AS tv, COALESCE(SUM(d.visitors), 0) AS tu`;
+
+const toViews = (r: Record<string, unknown>): RepoViews => ({
+  key: String(r.key),
+  serverLoads: Number(r.server ?? 0),
+  week: { views: Number(r.wv), visitors: Number(r.wu) },
+  month: { views: Number(r.mv), visitors: Number(r.mu) },
+  total: { views: Number(r.tv), visitors: Number(r.tu) },
+});
+
+// Both counts for one manual (the admin badge on manual pages).
+export async function repoViews(key: string): Promise<RepoViews | null> {
+  return strictly(async (c) => {
+    const { rows } = await c.execute({
+      sql: `SELECT r.key, r.views AS server, ${viewSums(sinceDay(7), sinceDay(30))}
+            FROM repos r LEFT JOIN repo_daily d ON d.key = r.key WHERE r.key = ? GROUP BY r.key`,
+      args: [key],
+    });
+    return rows.length ? toViews(rows[0] as Record<string, unknown>) : null;
+  });
+}
+
+// The manuals with the most real views in the last 30 days (/admin/views).
+export async function topRepoViews(limit = 100): Promise<(RepoViews & { fullName: string })[]> {
+  return strictly(async (c) => {
+    const month = sinceDay(30);
+    const { rows } = await c.execute({
+      sql: `SELECT d.key, r.full_name, r.views AS server, ${viewSums(sinceDay(7), month)}
+            FROM repo_daily d JOIN repos r ON r.key = d.key WHERE d.day >= ? GROUP BY d.key ORDER BY mv DESC LIMIT ?`,
+      args: [month, limit],
+    });
+    return rows.map((r) => ({ ...toViews(r as Record<string, unknown>), fullName: String(r.full_name) }));
   });
 }

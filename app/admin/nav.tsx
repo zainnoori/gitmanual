@@ -6,6 +6,7 @@ const PAGES = [
   { id: "users", href: "/admin/users", label: "Users" },
   { id: "email", href: "/admin/email", label: "Email" },
   { id: "repos", href: "/admin/repos", label: "Repos" },
+  { id: "views", href: "/admin/views", label: "Views" },
   { id: "chat", href: "/admin/chat", label: "Chat" },
   { id: "keys", href: "/admin/keys", label: "API keys" },
   { id: "sponsors", href: "/admin/sponsors", label: "Sponsors" },
