@@ -78,7 +78,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             <div className="footer-brand">
               <Link className="wordmark" href="/">
                 <Logo />
-                gitmanual
+                GitManual
               </Link>
               <p>
                 Setup manuals for open source. In any GitHub link, swap <s>hub</s> for <b>manual</b>.
