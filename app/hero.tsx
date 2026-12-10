@@ -347,7 +347,7 @@ function Rising({ repos, total }: { repos: RepoCard[]; total: number }) {
               Rising this week
             </h2>
           </div>
-          <Link className="open-link" href="/shelf?rising=1">
+          <Link className="open-link" href="/shelf?rising=1" rel="nofollow">
             {total > repos.length ? `See all ${total} on the shelf →` : "See them on the shelf →"}
           </Link>
         </div>

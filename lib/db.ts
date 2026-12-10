@@ -880,9 +880,27 @@ const SHELF_ORDER: Record<NonNullable<ShelfQuery["sort"]>, string> = {
 };
 
 // Every repo people have looked up, filtered and sorted for the /shelf page.
-export function browseRepos(
-  query: ShelfQuery,
-): Promise<{ repos: RepoCard[]; total: number; languages: { name: string; count: number }[]; all: number; rising: number }> {
+type Browse = { repos: RepoCard[]; total: number; languages: { name: string; count: number }[]; all: number; rising: number };
+
+// The same shelf page is the same for everyone, so a result is kept for BROWSE_MS on this server instance: a crawler
+// walking the shelf, or many people on page 1, costs one query instead of one each (2026-12-09: ClaudeBot loaded
+// /shelf 13K times in 3 hours and the database timed out). Empty results aren't kept: they may be a failed read.
+const BROWSE_MS = 5 * 60_000;
+const BROWSE_KEEP = 300;
+const browseCache = new Map<string, { at: number; value: Promise<Browse> }>();
+export function browseRepos(query: ShelfQuery): Promise<Browse> {
+  const key = JSON.stringify(query);
+  const now = Date.now();
+  const hit = browseCache.get(key);
+  if (hit && now - hit.at < BROWSE_MS) return hit.value;
+  const value = browseReposNow(query);
+  if (browseCache.size >= BROWSE_KEEP) browseCache.delete(browseCache.keys().next().value!); // the oldest first
+  browseCache.set(key, { at: now, value });
+  value.then((v) => v.repos.length || browseCache.delete(key), () => browseCache.delete(key));
+  return value;
+}
+
+function browseReposNow(query: ShelfQuery): Promise<Browse> {
   return safely({ repos: [], total: 0, languages: [], all: 0, rising: 0 }, async (c) => {
     const where = ["r.key NOT LIKE '%@%' AND r.key NOT IN (SELECT key FROM repo_gone)"];
     const args: (string | number)[] = [];

@@ -17,7 +17,7 @@ export async function generateMetadata({ searchParams }: { searchParams: Promise
     title: page > 1 ? `The shelf, page ${page}` : "The shelf: open-source repos people set up",
     description: DESCRIPTION,
     alternates: { canonical: page > 1 && !filtered ? `/shelf?page=${page}` : "/shelf" },
-    robots: filtered ? { index: false, follow: true } : undefined,
+    robots: filtered ? { index: false, follow: false } : undefined, // and not walked: robots.ts
   };
 }
 

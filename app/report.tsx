@@ -506,7 +506,7 @@ function Report({
             {/* The language and the GitHub topics open the shelf filtered to the other manuals that share them. */}
             {(a.stacks.length ? a.stacks : [meta.language ?? "Unknown stack"]).map((s) =>
               s === meta.language ? (
-                <Link className="chip" key={s} href={`/shelf?lang=${encodeURIComponent(s)}`} title={`More ${s} repos`}>
+                <Link className="chip" key={s} href={`/shelf?lang=${encodeURIComponent(s)}`} rel="nofollow" title={`More ${s} repos`}>
                   {s}
                 </Link>
               ) : (
@@ -517,7 +517,7 @@ function Report({
             )}
             {meta.topics.slice(0, 4).map((t) =>
               /^[a-z0-9-]{1,50}$/i.test(t) ? (
-                <Link className="chip ghost" key={t} href={`/shelf?topic=${t.toLowerCase()}`} title={`More repos tagged #${t}`}>
+                <Link className="chip ghost" key={t} href={`/shelf?topic=${t.toLowerCase()}`} rel="nofollow" title={`More repos tagged #${t}`}>
                   #{t}
                 </Link>
               ) : (
