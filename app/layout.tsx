@@ -67,7 +67,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           <div className="wrap nav-inner">
             <Link className="wordmark" href="/">
               <Logo />
-              gitmanual
+              GitManual
             </Link>
             <NavLinks repo={REPO_URL} stars={await repoStars()} extension={EXTENSION_URL} pro={PRO} />
           </div>
