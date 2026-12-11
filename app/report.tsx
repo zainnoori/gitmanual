@@ -1584,10 +1584,10 @@ function InspectionCard({ repo }: { repo: string }) {
 // The free preview, for people without Pro on a repo that has a saved report: the real verdict and counts, the first
 // thing to look at in full, the next ones locked (only their kind is known here).
 function InspectionFree({ repo, t, signedIn }: { repo: string; t: Teaser; signedIn: boolean }) {
-  const segs = (["blocker", "important", "improvement", "pass"] as const).filter((b) => t.counts[b] > 0);
+  const segs = (["blocker", "important", "know", "improvement", "pass"] as const).filter((b) => (t.counts[b] ?? 0) > 0);
   const label = (b: (typeof segs)[number]) => BUCKETS.find((x) => x.id === b)!.short.toLowerCase();
   const locked = t.locked.length + t.more;
-  const found = t.counts.blocker + t.counts.important + t.counts.improvement;
+  const found = t.counts.blocker + t.counts.important + (t.counts.know ?? 0) + t.counts.improvement;
   return (
     <section className="side-card insp-preview insp-free" aria-labelledby="insp-strip-h">
       <p className="insp-preview-top">
