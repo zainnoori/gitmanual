@@ -1541,7 +1541,6 @@ button.fb-media { width: 100%; padding: 0; border: 0; border-block: 1.5px solid 
 
 /* "Download the step-by-step guide" under "Before you start", and its dialog (app/report.tsx DownloadManual) */
 .dl-toggle { margin-top: 14px; min-height: 40px; border-radius: 10px; gap: 9px; }
-.dl-sub { display: block; margin-top: 6px; color: var(--pencil); font-size: var(--fs-meta); }
 .dl-systems { display: inline-flex; padding: 3px; border: 1.5px solid var(--ink); border-radius: 999px; background: var(--paper); }
 .dl-systems button { border: 0; background: none; border-radius: 999px; padding: 5px 12px; font: var(--ui); font-size: var(--fs-meta); cursor: pointer; }
 .dl-systems button.on { background: var(--ink); color: var(--sheet); }
@@ -2455,6 +2454,7 @@ th.col-num .th-sort { flex-direction: row-reverse; }
 @media print { .star-nudge { display: none; } }
 @media (max-width: 640px) { .star-nudge { right: 16px; } }
 
+
 /* Deep Inspection: "Know before you use" (terms, costs, data, people), its own group beside the risks */
 .sb-seg.b-know { background: var(--sky); }
 .insp-legend .b-know:not(:disabled) { border-color: color-mix(in srgb, var(--sky) 80%, var(--ink)); background: color-mix(in srgb, var(--sky) 16%, var(--sheet)); }
@@ -2464,3 +2464,4 @@ th.col-num .th-sort { flex-direction: row-reverse; }
 .insp-path li.b-know, .insp-path li.b-know::after { background: color-mix(in srgb, var(--sky) 12%, var(--sheet)); }
 .insp-strengths { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 10px 0 0; padding: 0; list-style: none; font-size: var(--fs-meta); color: var(--pencil); }
 .insp-strengths li { display: inline-flex; align-items: center; gap: 6px; }
+
