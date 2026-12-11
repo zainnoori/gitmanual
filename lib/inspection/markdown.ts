@@ -1,4 +1,4 @@
-import { ARCH_NOTE, BUCKETS, GRADE_LABEL, KIND_LABEL, LEVEL_LABEL, ORDER, PRIORITY_LABEL, SECTION_LABEL, STATUS_LABEL, coverageLines, limited, rankOf, setupFindings, verified, vulnNote, vulnPackages, bucketOf, fixFirst, triage, verdict } from "./labels";
+import { ARCH_NOTE, BUCKETS, GRADE_LABEL, KIND_LABEL, LEVEL_LABEL, ORDER, PRIORITY_LABEL, SECTION_LABEL, STATUS_LABEL, coverageLines, limited, rankOf, setupFindings, verified, vulnNote, vulnPackages, bucketOf, fixFirst, strengths, triage, verdict } from "./labels";
 import { HEADLINE, type Audience, type Finding, type GradeId, type Inspection } from "./types";
 
 // The whole report as Markdown, for pasting into an issue, a doc or a chat when testing or giving feedback. Same
@@ -49,6 +49,7 @@ export function toMarkdown(report: Inspection, audience: Audience = "personal"):
   add(
     `## ${v.title}`,
     v.text,
+    ...(strengths(report).length ? [`What speaks for it: ${strengths(report).join(" · ")}.`] : []),
     BUCKETS.filter((b) => b.id !== "info").map((b) => `${b.label}: **${t[b.id]}**`).join(" · "),
   );
   const first = fixFirst(report);
@@ -91,7 +92,7 @@ export function toMarkdown(report: Inspection, audience: Audience = "personal"):
         "### The documented steps",
         list(
           steps.map((st) => {
-            const issues = st.findings.map((id) => byId.get(id)).filter((x) => x && ["blocker", "important", "improvement"].includes(bucketOf(x)));
+            const issues = st.findings.map((id) => byId.get(id)).filter((x) => x && ["blocker", "important", "know", "improvement"].includes(bucketOf(x)));
             return `**${PHASE[st.phase]}:** ${st.command ? `\`${st.command}\` (${st.doc}:${st.line})` : "no documented step"}${issues.length ? ` · ${issues.map((x) => `${x!.title} (\`${x!.id}\`)`).join("; ")}` : ""}`;
           }),
           true,

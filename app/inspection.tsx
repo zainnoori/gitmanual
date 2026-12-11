@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { ARCH_NOTE, BUCKETS, GRADE_LABEL, KIND_LABEL, LEVEL_LABEL, ORDER, SECTION_LABEL, STATUS_LABEL, bucketOf, counted, coverageLines, fixFirst, limited, rankOf, setupFindings, triage, verdict, vulnNote, vulnPackages, vulnRows, type Bucket, type Teaser } from "@/lib/inspection/labels";
+import { ARCH_NOTE, BUCKETS, GRADE_LABEL, KIND_LABEL, LEVEL_LABEL, ORDER, SECTION_LABEL, STATUS_LABEL, bucketOf, counted, coverageLines, fixFirst, limited, rankOf, setupFindings, strengths, triage, verdict, vulnNote, vulnPackages, vulnRows, type Bucket, type Teaser } from "@/lib/inspection/labels";
 import { toMarkdown } from "@/lib/inspection/markdown";
 import type { Answer, Audience, Finding, GradeId, Inspection, Level, SectionId, StepPhase } from "@/lib/inspection/types";
 import { ArchitectureDiagram, ContinuityBars, ReleaseTimeline, RepliesChart, StarHistory } from "./inspection-charts";
@@ -225,11 +225,12 @@ function Locked({ repo, signedIn, login, teaser }: { repo: string; signedIn: boo
 }
 
 type FilterId = "concerns" | Bucket | "all";
-const CONCERN: Bucket[] = ["blocker", "important", "improvement"];
+const CONCERN: Bucket[] = ["blocker", "important", "know", "improvement"];
 const FILTERS: { id: FilterId; label: string; test: (x: Finding) => boolean }[] = [
   { id: "concerns", label: "All concerns", test: (x) => CONCERN.includes(bucketOf(x)) },
   { id: "blocker", label: "Blockers", test: (x) => bucketOf(x) === "blocker" },
   { id: "important", label: "Important", test: (x) => bucketOf(x) === "important" },
+  { id: "know", label: "Know before you use", test: (x) => bucketOf(x) === "know" },
   { id: "improvement", label: "Improvements", test: (x) => bucketOf(x) === "improvement" },
   { id: "pass", label: "Passed", test: (x) => bucketOf(x) === "pass" },
   { id: "unchecked", label: "Not checked", test: (x) => bucketOf(x) === "unchecked" || x.status === "n/a" },
@@ -520,7 +521,7 @@ function ArchitectureCard({ report }: { report: Inspection }) {
   );
 }
 
-const BUCKET_TAG: Record<Bucket, string> = { blocker: "Setup blocker", important: "Important", improvement: "Improvement", pass: "Pass", unchecked: "Not checked", info: "Info" };
+const BUCKET_TAG: Record<Bucket, string> = { blocker: "Setup blocker", important: "Important", know: "Know before you use", improvement: "Improvement", pass: "Pass", unchecked: "Not checked", info: "Info" };
 
 function EvidenceLine({ finding: x }: { finding: Finding }) {
   return (
@@ -572,6 +573,7 @@ function FindingCard({ finding: x, open = false }: { finding: Finding; open?: bo
 function TriageCard({ report, audience, onPick }: { report: Inspection; audience: Audience; onPick: (f: FilterId) => void }) {
   const t = triage(report);
   const v = verdict(report);
+  const good = strengths(report);
   const d = report.decision;
   const s = report.scope;
   const lim = limited(report);
@@ -588,6 +590,15 @@ function TriageCard({ report, audience, onPick }: { report: Inspection; audience
             {v.title}
           </h2>
           <p className="insp-tri-why">{v.text}</p>
+          {good.length > 0 && (
+            <ul className="insp-strengths" aria-label="What speaks for it">
+              {good.map((g) => (
+                <li key={g}>
+                  <SevIcon kind="pass" size={14} /> {g}
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
         {d && <p className="insp-dec-does">{d.does}</p>}
       </div>
@@ -694,7 +705,9 @@ function FixFirst({ report, onPick }: { report: Inspection; onPick: (f: FilterId
       <p className="insp-lede">
         {urgent
           ? `${urgent > items.length ? `The ${items.length} most serious of ${urgent}` : `The ${urgent === 1 ? "one concern" : `${urgent} concerns`}`} that could stop it from running or matter before you rely on it, most serious first.`
-          : "No setup blockers or important concerns were found. These are the smaller improvements worth knowing about."}
+          : bucketOf(items[0]) === "know"
+            ? "No setup blockers or important concerns were found. These are worth knowing before you rely on it: terms, costs, data or the people behind it."
+            : "No setup blockers or important concerns were found. These are the smaller improvements worth knowing about."}
       </p>
       <ol className="insp-fix">
         {items.map((x, i) => {
@@ -795,7 +808,7 @@ function PlanCard({ report }: { report: Inspection }) {
 
 // The documented way to get it running, step by step, each marked with what the checks found about it.
 const PHASE_LABEL: Record<StepPhase, string> = { get: "Get the code", install: "Install", configure: "Configure", services: "Start services", database: "Set up the database", build: "Build", run: "Run it" };
-const BUCKET_RANK: Bucket[] = ["blocker", "important", "improvement", "unchecked", "info", "pass"];
+const BUCKET_RANK: Bucket[] = ["blocker", "important", "know", "improvement", "unchecked", "info", "pass"];
 function SetupPath({ report }: { report: Inspection }) {
   const steps = report.steps ?? [];
   if (steps.length < 2) return null;
