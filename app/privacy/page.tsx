@@ -96,9 +96,8 @@ export default function Privacy() {
 
       <h2>Newsletter</h2>
       <p>
-        If you sign up for the newsletter, your email address is sent to Resend, our email provider, with a link to confirm it. Only
-        after you confirm is it added to the newsletter list, which Resend keeps under its privacy policy; gitmanual&apos;s own database
-        never stores it. It&apos;s used only to send the newsletter. Every issue has a one-click unsubscribe, and you can ask through the
+        If you sign up for the newsletter, your email address is added to the newsletter list at Resend, our email provider, which keeps
+        it under its privacy policy, and you get a welcome email; gitmanual&apos;s own database never stores it. It&apos;s used only to send the newsletter. Every issue has a one-click unsubscribe, and you can ask through the
         contact form to have the address deleted.
       </p>
 

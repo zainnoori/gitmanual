@@ -29,7 +29,7 @@ export default function Newsletter() {
 
       <h2>Your email</h2>
       <p>
-        You get an email to confirm first; nothing is sent until you do. The list is kept with our email provider, Resend, used only for this
+        You get a welcome email right away, then the Top 5 every Monday. The list is kept with our email provider, Resend, used only for this
         newsletter, and every email has a one-click unsubscribe. More in the <Link href="/privacy">privacy policy</Link>.
       </p>
     </DocPage>

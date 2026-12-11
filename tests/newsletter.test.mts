@@ -13,33 +13,45 @@ globalThis.fetch = (async (url: string, init: RequestInit) => {
   calls.push(c);
   return answer(c);
 }) as typeof fetch;
-const { confirmToken, readToken, sendConfirm, subscribe, CONFIRM_DAYS } = await import("../lib/newsletter");
-const DAY = 86_400_000;
+const { unsubscribeToken, readUnsubscribeToken, sendWelcome, subscribe, unsubscribe } = await import("../lib/newsletter");
 
-test("the confirmation token holds the address, can't be read or changed, and expires", () => {
-  const now = Date.now();
-  const t = confirmToken("a@example.com", now);
+test("the unsubscribe token holds the address, can't be read or changed", () => {
+  const t = unsubscribeToken("a@example.com");
   assert.ok(!Buffer.from(t, "base64url").toString("latin1").includes("a@example.com"));
-  assert.equal(readToken(t, now), "a@example.com");
-  assert.equal(readToken(t, now + (CONFIRM_DAYS - 0.1) * DAY), "a@example.com");
-  assert.equal(readToken(t, now + (CONFIRM_DAYS + 0.1) * DAY), null);
+  assert.equal(readUnsubscribeToken(t), "a@example.com");
   const bad = t.slice(0, -2) + (t.endsWith("A") ? "BB" : "AA");
-  assert.equal(readToken(bad, now), null);
-  assert.equal(readToken("", now), null);
-  assert.equal(readToken("not-a-token", now), null);
+  assert.equal(readUnsubscribeToken(bad), null);
+  assert.equal(readUnsubscribeToken(""), null);
+  assert.equal(readUnsubscribeToken("not-a-token"), null);
 });
 
-test("the confirmation email links to /newsletter/confirm, one per address an hour", async () => {
+test("the welcome email has a working unsubscribe link, one key per address a day", async () => {
   calls = [];
   const now = Date.now();
-  assert.equal(await sendConfirm("b@example.com", now), true);
-  assert.equal(await sendConfirm("B@example.com", now), true);
+  assert.equal(await sendWelcome("b@example.com", now), true);
   const [one] = calls;
   assert.equal(one.url, "https://api.resend.com/emails");
   assert.deepEqual(one.body.to, ["b@example.com"]);
-  const t = /\/newsletter\/confirm\?t=([\w-]+)/.exec(one.body.text)?.[1];
-  assert.equal(readToken(t, now), "b@example.com");
-  assert.match(one.body.html, /Confirm my email/);
+  assert.match(one.body.subject, /You're in/);
+  const t = /\/newsletter\/unsubscribe\?t=([\w-]+)/.exec(one.body.text)?.[1];
+  assert.equal(readUnsubscribeToken(t), "b@example.com");
+  assert.match(one.body.html, /\/newsletter\/unsubscribe\?t=/);
+});
+
+test("unsubscribe: marks the contact unsubscribed; an unknown contact is fine", async () => {
+  calls = [];
+  assert.equal(await unsubscribe("u@example.com"), true);
+  assert.equal(calls[0].method, "PATCH");
+  assert.equal(calls[0].url, "https://api.resend.com/contacts/u%40example.com");
+  assert.deepEqual(calls[0].body, { unsubscribed: true });
+  answer = () => new Response('{"message":"not found"}', { status: 404 });
+  assert.equal(await unsubscribe("gone@example.com"), true);
+  answer = () => new Response('{"message":"bad key"}', { status: 401 });
+  const err = console.error;
+  console.error = () => {};
+  assert.equal(await unsubscribe("x@example.com"), false);
+  console.error = err;
+  answer = () => new Response("{}", { status: 200 });
 });
 
 test("subscribe: a new contact goes in with the segment", async () => {
