@@ -2,8 +2,7 @@
 
 import { useId, useState } from "react";
 
-// The newsletter sign-up form (app/api/newsletter). After sending, it says to check the inbox: nothing is on the list
-// until the link in that email is confirmed.
+// The newsletter sign-up form (app/api/newsletter): one step, on the list right away, with a welcome email.
 // footer: the small version at the bottom of every page, with its own heading.
 export function NewsletterSignup({ footer = false }: { footer?: boolean }) {
   const id = useId();
@@ -31,7 +30,7 @@ export function NewsletterSignup({ footer = false }: { footer?: boolean }) {
     return (
       <div className={footer ? "nl-form nl-foot nl-sent" : "nl-form nl-sent"} role="status">
         <p>
-          <b>Check your inbox.</b> We sent a link to <b>{email}</b>. Confirm it and you&apos;re on the list.
+          <b>You&apos;re in!</b> The Top 5 comes every Monday. We sent a welcome email to <b>{email}</b>.
         </p>
       </div>
     );
