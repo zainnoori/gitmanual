@@ -2454,6 +2454,17 @@ th.col-num .th-sort { flex-direction: row-reverse; }
 @media print { .star-nudge { display: none; } }
 @media (max-width: 640px) { .star-nudge { right: 16px; } }
 
+/* The two ways in at the top of a manual: the PDF guide and Deep Inspection, one unlock for both */
+.get-row { display: flex; flex-wrap: wrap; align-items: flex-start; column-gap: 14px; container-type: inline-size; }
+/* Full labels when both fit on one line (about 640px); shorter ones keep them on one line on narrower laptops and zoom. */
+.get-row .lbl-short { display: none; }
+@container (max-width: 639px) { .get-row .lbl-full { display: none; } .get-row .lbl-short { display: inline; } }
+.get-item { display: flex; flex-direction: column; align-items: flex-start; }
+.get-price { flex-basis: 100%; margin: 10px 0 0; font-size: var(--fs-meta); color: var(--pencil); }
+.get-price b { color: var(--ink); }
+.get-price a { color: var(--ink); text-underline-offset: 3px; }
+@media (max-width: 640px) { .get-item, .get-item .dl-toggle { width: 100%; } .get-item .dl-toggle { justify-content: center; } }
+
 
 /* Deep Inspection: "Know before you use" (terms, costs, data, people), its own group beside the risks */
 .sb-seg.b-know { background: var(--sky); }
@@ -2464,4 +2475,3 @@ th.col-num .th-sort { flex-direction: row-reverse; }
 .insp-path li.b-know, .insp-path li.b-know::after { background: color-mix(in srgb, var(--sky) 12%, var(--sheet)); }
 .insp-strengths { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 10px 0 0; padding: 0; list-style: none; font-size: var(--fs-meta); color: var(--pencil); }
 .insp-strengths li { display: inline-flex; align-items: center; gap: 6px; }
-
