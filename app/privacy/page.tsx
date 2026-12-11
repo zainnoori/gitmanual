@@ -94,6 +94,14 @@ export default function Privacy() {
         </>
       )}
 
+      <h2>Newsletter</h2>
+      <p>
+        If you sign up for the newsletter, your email address is sent to Resend, our email provider, with a link to confirm it. Only
+        after you confirm is it added to the newsletter list, which Resend keeps under its privacy policy; gitmanual&apos;s own database
+        never stores it. It&apos;s used only to send the newsletter. Every issue has a one-click unsubscribe, and you can ask through the
+        contact form to have the address deleted.
+      </p>
+
       <h2>What stays in your browser</h2>
       <p>
         gitmanual sets no cookies unless you sign in with GitHub or connect it for a private repo (above). Signing in also sets a cookie
