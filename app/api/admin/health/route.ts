@@ -78,11 +78,12 @@ export async function GET() {
     "cron-trending": "Daily: trending repos",
     "cron-facebook": "Daily: Facebook Finds",
     "cron-digest": "Daily: admin summary email",
+    "cron-newsletter": "Weekly: newsletter",
   };
   const runs = [...new Set([...Object.keys(LABEL), ...marks.map((m) => m.name)])].map((name) => {
     const m = marks.find((x) => x.name === name);
-    const late = m && DAILY.includes(name) && Date.now() - m.at > 26 * 36e5;
-    return { name: LABEL[name] ?? name, at: m?.at ?? null, ok: m ? m.ok && !late : null, detail: m ? `${m.note ?? ""}${late ? " (more than a day ago)" : ""}` : "Not seen since this page was added." };
+    const late = m && ((DAILY.includes(name) && Date.now() - m.at > 26 * 36e5) || (name === "cron-newsletter" && Date.now() - m.at > 8 * 24 * 36e5));
+    return { name: LABEL[name] ?? name, at: m?.at ?? null, ok: m ? m.ok && !late : null, detail: m ? `${m.note ?? ""}${late ? (name === "cron-newsletter" ? " (more than a week ago)" : " (more than a day ago)") : ""}` : "Not seen since this page was added." };
   });
 
   return NextResponse.json({ checks: [ping, resend, ...settings], runs }, { headers: NO_STORE });

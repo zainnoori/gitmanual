@@ -2074,3 +2074,26 @@ export async function topRepoViews(limit = 100): Promise<(RepoViews & { fullName
     return rows.map((r) => ({ ...toViews(r as Record<string, unknown>), fullName: String(r.full_name) }));
   });
 }
+
+// ---- Newsletter: the week's Top 5 (lib/newsletter.ts, app/api/cron/newsletter) ----
+
+export type NewsletterRepo = { fullName: string; description: string | null; stars: number; language: string | null; facets: string };
+
+// Repos the trending job found rising in the last 7 days, most stars first; the caller skips ones already sent.
+export function risingThisWeek(limit = 40): Promise<NewsletterRepo[]> {
+  return strictly(async (c) => {
+    const { rows } = await c.execute({
+      sql: `SELECT full_name, description, stars, language, facets FROM repos
+            WHERE key NOT LIKE '%@%' AND key NOT IN (SELECT key FROM repo_gone) AND rising_at > ?
+            ORDER BY stars DESC LIMIT ?`,
+      args: [Date.now() - 7 * 864e5, limit],
+    });
+    return rows.map((r) => ({
+      fullName: String(r.full_name),
+      description: r.description == null ? null : String(r.description),
+      stars: Number(r.stars),
+      language: r.language == null ? null : String(r.language),
+      facets: r.facets == null ? "" : String(r.facets),
+    }));
+  });
+}

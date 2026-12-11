@@ -86,3 +86,54 @@ test("off (no sign-up box) until the key, the secret and the segment are all set
   assert.equal(NEWSLETTER_ENABLED(), false);
   process.env.RESEND_NEWSLETTER_SEGMENT = seg;
 });
+
+const repo = (fullName: string, stars = 1200, facets = " f2 os:mac os:linux ", description: string | null = "A <fast> tool & more") => ({ fullName, description, stars, language: "Rust", facets });
+
+test("isoWeek: one issue per ISO week, across a new year", async () => {
+  const { isoWeek } = await import("../lib/newsletter");
+  assert.equal(isoWeek(Date.UTC(2026, 11, 14, 9)), "2026-W51"); // Monday
+  assert.equal(isoWeek(Date.UTC(2026, 11, 20, 23)), "2026-W51"); // Sunday
+  assert.equal(isoWeek(Date.UTC(2027, 0, 1)), "2026-W53");
+  assert.equal(isoWeek(Date.UTC(2027, 0, 4)), "2027-W01");
+});
+
+test("pickIssue: five at most, skipping repos sent in the last 4 issues", async () => {
+  const { pickIssue } = await import("../lib/newsletter");
+  const all = ["a/1", "b/2", "c/3", "d/4", "e/5", "f/6", "g/7"].map((n) => repo(n));
+  assert.deepEqual(pickIssue(all, null).map((r) => r.fullName), ["a/1", "b/2", "c/3", "d/4", "e/5"]);
+  const old = (week: string, repos: string[]) => ({ week, repos, broadcast: "x", sent: true, at: 0 });
+  const log = { issues: [old("W1", ["G/7"]), old("W2", ["A/1"]), old("W3", []), old("W4", []), old("W5", ["b/2"])] };
+  // W1 is more than 4 issues ago, so g/7 can come back; a/1 (any case) and b/2 can't.
+  assert.deepEqual(pickIssue(all, log).map((r) => r.fullName), ["c/3", "d/4", "e/5", "f/6", "g/7"]);
+});
+
+test("composeIssue: escaped, links to each manual, systems, and Resend's unsubscribe link", async () => {
+  const { composeIssue } = await import("../lib/newsletter");
+  const { subject, html, text } = composeIssue([repo("acme/rocket", 15400), repo("x/y", 800, " f2 ", null), repo("p/q")], Date.UTC(2026, 11, 14));
+  assert.equal(subject, "Top 3 this week: rocket and more");
+  assert.match(html, /A &lt;fast&gt; tool &amp; more/);
+  assert.ok(!html.includes("<fast>"));
+  assert.match(html, /href="[^"]*\/acme\/rocket\?utm_source=newsletter/);
+  assert.match(text, /★ 15k · Rust · Runs on macOS, Linux/);
+  assert.match(text, /2\. x\/y\n★ 800 · Rust\n/);
+  assert.match(html, /\{\{\{RESEND_UNSUBSCRIBE_URL\}\}\}/);
+  assert.match(text, /\{\{\{RESEND_UNSUBSCRIBE_URL\}\}\}/);
+  assert.match(text, /December 14/);
+});
+
+test("createBroadcast: to the newsletter segment, a draft unless asked to send", async () => {
+  const { createBroadcast } = await import("../lib/newsletter");
+  calls = [];
+  answer = () => new Response('{"id":"b_1"}', { status: 200 });
+  assert.equal(await createBroadcast({ subject: "S", html: "<p>h</p>", text: "t" }, "2026-W51", false), "b_1");
+  assert.equal(calls[0].url, "https://api.resend.com/broadcasts");
+  assert.equal(calls[0].body.segment_id, "seg_1");
+  assert.equal(calls[0].body.send, false);
+  assert.equal(calls[0].body.name, "Top 5 · 2026-W51");
+  answer = () => new Response('{"message":"no"}', { status: 422 });
+  const err = console.error;
+  console.error = () => {};
+  assert.equal(await createBroadcast({ subject: "S", html: "h", text: "t" }, "w", true), null);
+  console.error = err;
+  answer = () => new Response("{}", { status: 200 });
+});
