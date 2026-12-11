@@ -2,7 +2,7 @@ import type { Bucket } from "@/lib/inspection/labels";
 import type { Level } from "@/lib/inspection/types";
 
 // One shape per bucket, so severity never rests on colour alone: a stop sign for blockers, a warning triangle for
-// important concerns, a circle for improvements, a tick for passes, a dashed ring for what wasn't checked.
+// important concerns, a filled "i" for what to know before you use it, a circle for improvements, a tick for passes, a dashed ring for what wasn't checked.
 type IconKind = Bucket | Level;
 export function SevIcon({ kind, size = 16 }: { kind: IconKind; size?: number }) {
   const k = kind === "good" ? "pass" : kind === "neutral" ? "info" : kind;
@@ -35,6 +35,13 @@ export function SevIcon({ kind, size = 16 }: { kind: IconKind; size?: number }) 
         </>
       )}
       {k === "unchecked" && <circle cx="8" cy="8" r="6.2" fill="none" stroke="var(--pencil)" strokeWidth="1.4" strokeDasharray="2.4 2" />}
+      {k === "know" && (
+        <>
+          <circle cx="8" cy="8" r="6.4" fill="var(--sky)" stroke="var(--ink)" strokeWidth="1.2" />
+          <path d="M8 7.2v4" stroke="var(--ink)" strokeWidth="1.7" strokeLinecap="round" />
+          <circle cx="8" cy="4.9" r="1" fill="var(--ink)" />
+        </>
+      )}
       {k === "info" && (
         <>
           <circle cx="8" cy="8" r="6.4" fill="var(--sheet)" stroke="var(--pencil)" strokeWidth="1.2" />
