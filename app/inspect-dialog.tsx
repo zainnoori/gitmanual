@@ -45,12 +45,14 @@ export function InspectDialog({
   teaser,
   children,
   className,
+  autoOpen = true,
 }: {
   repo: string;
   signedIn: boolean;
   teaser: Teaser | null;
   children: ReactNode;
   className: string;
+  autoOpen?: boolean; // opens by itself on #inspect (back from signing in); only one dialog on a page should
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [back, setBack] = useState(`/${repo}#inspect`);
@@ -60,7 +62,8 @@ export function InspectDialog({
   };
   useEffect(() => {
     setBack(`${window.location.pathname}#inspect`);
-    if (window.location.hash === "#inspect") open();
+    if (autoOpen && window.location.hash === "#inspect") open();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, on arrival
   }, []);
   const report = `/${repo}/inspection`; // after paying: straight to the report
 

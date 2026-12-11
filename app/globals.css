@@ -1541,7 +1541,6 @@ button.fb-media { width: 100%; padding: 0; border: 0; border-block: 1.5px solid 
 
 /* "Download the step-by-step guide" under "Before you start", and its dialog (app/report.tsx DownloadManual) */
 .dl-toggle { margin-top: 14px; min-height: 40px; border-radius: 10px; gap: 9px; }
-.dl-sub { display: block; margin-top: 6px; color: var(--pencil); font-size: var(--fs-meta); }
 .dl-systems { display: inline-flex; padding: 3px; border: 1.5px solid var(--ink); border-radius: 999px; background: var(--paper); }
 .dl-systems button { border: 0; background: none; border-radius: 999px; padding: 5px 12px; font: var(--ui); font-size: var(--fs-meta); cursor: pointer; }
 .dl-systems button.on { background: var(--ink); color: var(--sheet); }
@@ -2454,3 +2453,8 @@ th.col-num .th-sort { flex-direction: row-reverse; }
 @media (prefers-reduced-motion: reduce) { .star-nudge { animation: none; } }
 @media print { .star-nudge { display: none; } }
 @media (max-width: 640px) { .star-nudge { right: 16px; } }
+
+/* The two ways in at the top of a manual: the PDF guide and Deep Inspection, one unlock for both */
+.get-row { display: flex; flex-wrap: wrap; align-items: flex-start; column-gap: 14px; }
+.get-item { display: flex; flex-direction: column; align-items: flex-start; }
+@media (max-width: 640px) { .get-item, .get-item .dl-toggle { width: 100%; } .get-item .dl-toggle { justify-content: center; } }

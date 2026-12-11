@@ -530,7 +530,18 @@ function Report({
           </About>
           {!priv && <Community votes={result.votes} />}
           <BeforeYouStart facts={beforeYouStart(result)} />
-          {!priv && <DownloadManual repo={meta.fullName} os={os} steps={steps.length} />}
+          {!priv && (
+            <div className="get-row">
+              <div className="get-item">
+                <DownloadManual repo={meta.fullName} os={os} />
+              </div>
+              {inspection && (
+                <div className="get-item">
+                  <InspectButton repo={meta.fullName} />
+                </div>
+              )}
+            </div>
+          )}
         </div>
         <div className="head-side">
           <dl className="spec">
@@ -1316,7 +1327,7 @@ const PDF_INSIDE: { icon: string; title: string }[] = [
 ];
 const PDF_FOR = ["Offline setup", "Onboarding", "Client handover", "Workshops"];
 
-function DownloadManual({ repo, os, steps }: { repo: string; os: OS; steps: number }) {
+function DownloadManual({ repo, os }: { repo: string; os: OS }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [system, setSystem] = useState<OS>(os);
   const [remember, setRemember] = useState(false);
@@ -1385,10 +1396,6 @@ function DownloadManual({ repo, os, steps }: { repo: string; os: OS; steps: numb
       <button type="button" className="btn dl-toggle" onClick={open} aria-haspopup="dialog">
         <PdfIcon /> Download the step-by-step guide
       </button>
-      <small className="dl-sub">
-        PDF for {OS_LABEL[os]}
-        {steps > 1 && <> · {steps} steps</>} · works offline
-      </small>
       <dialog
         ref={dialog}
         className="contact pdf-dialog"
@@ -1568,6 +1575,29 @@ function useSavedInspection(repo: string): Saved | null {
     };
   }, [repo]);
   return state;
+}
+
+// "Run a Deep Inspection before you install", beside "Download the step-by-step guide" at the top of the manual: the same $-once
+// unlock covers both, and each dialog says so. Pro or bought: straight to the report. Otherwise the Deep Inspection
+// dialog, with the saved report's numbers when there is one. The card further down keeps opening by itself on #inspect.
+function InspectButton({ repo }: { repo: string }) {
+  const state = useSavedInspection(repo);
+  const label = (
+    <>
+      <InspectIcon /> Run a Deep Inspection before you install
+    </>
+  );
+  if (state?.pro || state?.bought)
+    return (
+      <Link className="btn dl-toggle" href={`/${repo}/inspection`}>
+        {label}
+      </Link>
+    );
+  return (
+    <InspectDialog repo={repo} signedIn={Boolean(state?.signedIn)} teaser={state?.teaser ?? null} className="btn dl-toggle" autoOpen={false}>
+      {label}
+    </InspectDialog>
+  );
 }
 
 // The Deep Inspection card beside the manual. With a saved report (Pro): the verdict, every check counted by how
@@ -1927,6 +1957,17 @@ function DownloadIcon() {
 
 // The PDF button's icon: a page in wrench orange with its corner folded and an arrow down, so it reads as "a document
 // to take with you" rather than a plain download.
+// The magnifier beside "Inspect before you install", drawn like PdfIcon: the same orange fill and ink outline.
+function InspectIcon() {
+  return (
+    <svg className="pdf-icon" width="20" height="20" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" strokeLinecap="round">
+      <path d="M12.6 12.6 17.5 17.5" strokeWidth="2.4" />
+      <circle cx="8.25" cy="8.25" r="6.25" fill="var(--wrench)" />
+      <path d="M5.6 8.4l1.8 1.8 3.4-3.4" stroke="var(--ink)" strokeWidth="1.7" />
+    </svg>
+  );
+}
+
 function PdfIcon() {
   return (
     <svg className="pdf-icon" width="20" height="20" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" strokeLinecap="round">
