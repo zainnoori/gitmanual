@@ -1395,7 +1395,8 @@ function DownloadManual({ repo, os }: { repo: string; os: OS }) {
   return (
     <>
       <button type="button" className="btn dl-toggle" onClick={open} aria-haspopup="dialog">
-        <PdfIcon /> Download the step-by-step guide
+        <PdfIcon /> <span className="lbl-full">Download the step-by-step guide</span>
+        <span className="lbl-short">Download the guide</span>
       </button>
       <dialog
         ref={dialog}
@@ -1585,7 +1586,8 @@ function InspectButton({ repo }: { repo: string }) {
   const state = useSavedInspection(repo);
   const label = (
     <>
-      <InspectIcon /> Run a Deep Inspection before you install
+      <InspectIcon /> <span className="lbl-full">Run a Deep Inspection before you install</span>
+      <span className="lbl-short">Run a Deep Inspection</span>
     </>
   );
   if (state?.pro || state?.bought)

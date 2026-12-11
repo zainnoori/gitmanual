@@ -2455,7 +2455,10 @@ th.col-num .th-sort { flex-direction: row-reverse; }
 @media (max-width: 640px) { .star-nudge { right: 16px; } }
 
 /* The two ways in at the top of a manual: the PDF guide and Deep Inspection, one unlock for both */
-.get-row { display: flex; flex-wrap: wrap; align-items: flex-start; column-gap: 14px; }
+.get-row { display: flex; flex-wrap: wrap; align-items: flex-start; column-gap: 14px; container-type: inline-size; }
+/* Full labels when both fit on one line (about 640px); shorter ones keep them on one line on narrower laptops and zoom. */
+.get-row .lbl-short { display: none; }
+@container (max-width: 639px) { .get-row .lbl-full { display: none; } .get-row .lbl-short { display: inline; } }
 .get-item { display: flex; flex-direction: column; align-items: flex-start; }
 .get-price { flex-basis: 100%; margin: 10px 0 0; font-size: var(--fs-meta); color: var(--pencil); }
 .get-price b { color: var(--ink); }
