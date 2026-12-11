@@ -540,6 +540,7 @@ function Report({
                   <InspectButton repo={meta.fullName} />
                 </div>
               )}
+              {inspection && <UnlockPrice repo={meta.fullName} />}
             </div>
           )}
         </div>
@@ -1597,6 +1598,17 @@ function InspectButton({ repo }: { repo: string }) {
     <InspectDialog repo={repo} signedIn={Boolean(state?.signedIn)} teaser={state?.teaser ?? null} className="btn dl-toggle" autoOpen={false}>
       {label}
     </InspectDialog>
+  );
+}
+
+// One price for both buttons, for anyone who hasn't unlocked this repo.
+function UnlockPrice({ repo }: { repo: string }) {
+  const state = useSavedInspection(repo);
+  if (!state || state.pro || state.bought) return null;
+  return (
+    <p className="get-price">
+      PDF guide + Deep Inspection for this repo: <b>{REPO_PRICE} once</b>, or every repo with <Link href={proUrl(`/${repo}`)}>Pro</Link>.
+    </p>
   );
 }
 

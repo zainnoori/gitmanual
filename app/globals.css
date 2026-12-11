@@ -2457,4 +2457,7 @@ th.col-num .th-sort { flex-direction: row-reverse; }
 /* The two ways in at the top of a manual: the PDF guide and Deep Inspection, one unlock for both */
 .get-row { display: flex; flex-wrap: wrap; align-items: flex-start; column-gap: 14px; }
 .get-item { display: flex; flex-direction: column; align-items: flex-start; }
+.get-price { flex-basis: 100%; margin: 10px 0 0; font-size: var(--fs-meta); color: var(--pencil); }
+.get-price b { color: var(--ink); }
+.get-price a { color: var(--ink); text-underline-offset: 3px; }
 @media (max-width: 640px) { .get-item, .get-item .dl-toggle { width: 100%; } .get-item .dl-toggle { justify-content: center; } }
