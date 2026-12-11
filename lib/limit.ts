@@ -19,6 +19,7 @@ const RULES = {
   },
   vote: { visitor: [30, HOUR], message: "Thanks! That's a lot of votes for one hour; try again later." },
   interest: { visitor: [30, HOUR], message: "Thanks, noted." },
+  newsletter: { visitor: [5, HOUR], site: [300, HOUR], message: "That's a lot of sign-ups for one hour; try again in a little while." },
   save: { visitor: [200, HOUR], message: "That's a lot of changes to your saved list for one hour; try again later." },
   problem: { visitor: [8, HOUR], site: [300, HOUR], message: "Thanks! That's a lot of messages for one hour; try again in a little while." },
   // The JSON API and MCP server (lib/apikeys.ts). Every request counts toward the first pair; repos read from GitHub

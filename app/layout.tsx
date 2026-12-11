@@ -4,6 +4,8 @@ import Link from "next/link";
 import { Analytics } from "@vercel/analytics/next";
 import { Bricolage_Grotesque, Geist, Geist_Mono } from "next/font/google";
 import { AD_FREE_COOKIE } from "@/lib/site";
+import { NEWSLETTER_ENABLED } from "@/lib/newsletter";
+import { NewsletterSignup } from "./newsletter-signup";
 import { ReportProblem } from "./report-problem";
 import { LaunchBanner, Logo, NavLinks } from "./ui";
 import "./globals.css";
@@ -91,6 +93,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                   Report a problem
                 </ReportProblem>
               </div>
+              {NEWSLETTER_ENABLED() && <NewsletterSignup footer />}
             </div>
             <nav className="footer-col" aria-label="Use gitmanual">
               <h2>Use it</h2>
@@ -100,6 +103,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
               <Link href="/private">Private repos</Link>
               <Link href="/how-it-works">How it works</Link>
               <Link href="/developers">API &amp; MCP</Link>
+              {NEWSLETTER_ENABLED() && <Link href="/newsletter">Newsletter</Link>}
               {PRO && <Link href="/pro">GitManual Pro</Link>}
               <Link href="/advertise">Advertise</Link>
               {EXTENSION_URL && (
