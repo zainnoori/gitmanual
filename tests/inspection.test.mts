@@ -314,7 +314,7 @@ test("triage: every check in one bucket, the call from blockers and important co
   ];
   const report = { findings: findingsList, scope: { archive: true } } as never;
   assert.deepEqual(findingsList.slice(0, 5).map(bucketOf), ["important", "blocker", "improvement", "pass", "unchecked"]);
-  assert.deepEqual(triage(report), { blocker: 1, important: 1, improvement: 1, pass: 1, unchecked: 1, info: 0 });
+  assert.deepEqual(triage(report), { blocker: 1, important: 1, know: 0, improvement: 1, pass: 1, unchecked: 1, info: 0 });
   assert.equal(verdict(report).title, "Fix before running");
   assert.deepEqual(fixFirst(report).map((x) => x.id), ["b", "a"]); // improvements wait while anything bigger exists
   const calm = { findings: [findingsList[2], findingsList[3]], scope: { archive: false } } as never;
@@ -350,9 +350,12 @@ test("Claude can't raise a blocker, intended-use notes stay improvements, and qu
   assert.match(after.title, /likely a false alarm/);
 });
 
-test("look at these first: archived before blockers, security before continuity", async () => {
+test("look at these first: archived before blockers, then security; continuity is worth knowing, not first", async () => {
   const { fixFirst } = await import("../lib/inspection/labels");
   const mk = (id: string, section: Finding["section"], priority: Finding["priority"]) => ({ id, section, level: "note", status: "concern", priority, title: id, text: id }) as Finding;
   const report = { findings: [mk("control.absence", "control", "important"), mk("deps.direct", "dependencies", "important"), mk("setup.scripts", "setup", "blocker"), mk("activity.archived", "activity", "important")] } as never;
-  assert.deepEqual(fixFirst(report).map((x) => x.id), ["activity.archived", "setup.scripts", "deps.direct", "control.absence"]);
+  assert.deepEqual(fixFirst(report).map((x) => x.id), ["activity.archived", "setup.scripts", "deps.direct"]);
+  // With nothing serious, what's worth knowing comes before smaller improvements.
+  const calm = { findings: [mk("tests.ci", "tests", "improvement"), mk("control.absence", "control", "important")] } as never;
+  assert.deepEqual(fixFirst(calm).map((x) => x.id), ["control.absence", "tests.ci"]);
 });

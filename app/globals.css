@@ -2454,3 +2454,13 @@ th.col-num .th-sort { flex-direction: row-reverse; }
 @media (prefers-reduced-motion: reduce) { .star-nudge { animation: none; } }
 @media print { .star-nudge { display: none; } }
 @media (max-width: 640px) { .star-nudge { right: 16px; } }
+
+/* Deep Inspection: "Know before you use" (terms, costs, data, people), its own group beside the risks */
+.sb-seg.b-know { background: var(--sky); }
+.insp-legend .b-know:not(:disabled) { border-color: color-mix(in srgb, var(--sky) 80%, var(--ink)); background: color-mix(in srgb, var(--sky) 16%, var(--sheet)); }
+.insp-tag.b-know { border-color: color-mix(in srgb, var(--sky) 80%, var(--ink)); background: color-mix(in srgb, var(--sky) 18%, var(--sheet)); }
+.insp-check.b-know::before { background: var(--sky); }
+.insp-fix > li.b-know { border-color: color-mix(in srgb, var(--sky) 80%, var(--ink)); }
+.insp-path li.b-know, .insp-path li.b-know::after { background: color-mix(in srgb, var(--sky) 12%, var(--sheet)); }
+.insp-strengths { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 10px 0 0; padding: 0; list-style: none; font-size: var(--fs-meta); color: var(--pencil); }
+.insp-strengths li { display: inline-flex; align-items: center; gap: 6px; }

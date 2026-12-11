@@ -61,7 +61,7 @@ test("signed out: no report, and inspecting asks for sign-in", async () => {
   assert.equal(g.inspection, null);
   // The free preview: real verdict and counts, the first finding in full, the next one by kind only.
   assert.equal(g.teaser.tone, "no");
-  assert.deepEqual(g.teaser.counts, { blocker: 1, important: 1, improvement: 0, pass: 1 });
+  assert.deepEqual(g.teaser.counts, { blocker: 1, important: 1, know: 0, improvement: 0, pass: 1 });
   assert.equal(g.teaser.first.title, "Needs Postgres");
   assert.deepEqual(g.teaser.locked, ["important"]);
   assert.ok(!JSON.stringify(g).includes("SECRET"), "locked findings never leave the server");

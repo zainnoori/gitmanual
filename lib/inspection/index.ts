@@ -5,6 +5,7 @@ import { paidAiServices } from "../facts";
 import type { RepoRef } from "../github";
 import { loadRepo } from "../pipeline";
 import { aiReview, MAX_OUTPUT, MAX_PROMPT_TOKENS, MODEL, prompt, type Dispute } from "./ai";
+import { calibrate } from "./calibrate";
 import { collect, DEP_CAP, type Facts } from "./collect";
 import { finish, findings, grades, headline } from "./rules";
 import { directDeps, setupFindings } from "./setup";
@@ -203,7 +204,7 @@ export async function build(ref: RepoRef, account: string, pool: PoolName = "ins
       vulnerable: facts.deps?.vulnerable.length ?? null,
       contributors: facts.contributors?.length ?? null,
     });
-    return report;
+    return calibrate(report);
   } catch (e) {
     if (!spent) await release(reservation.key);
     if (e instanceof InspectionError) throw e;
@@ -217,7 +218,8 @@ export type Loaded = { inspection: Inspection; fresh: boolean };
 export async function saved(ref: RepoRef): Promise<Loaded | null> {
   const s = await getInspection(repoKey(ref.owner, ref.repo));
   if (!s || s.version !== VERSION) return null;
-  return { inspection: s.data as Inspection, fresh: Date.now() - s.scannedAt < FRESH_MS };
+  // Weighed for the project's scale when read (lib/inspection/calibrate.ts); what's saved stays as the checks found it.
+  return { inspection: calibrate(s.data as Inspection), fresh: Date.now() - s.scannedAt < FRESH_MS };
 }
 
 // The report to show: saved and fresh, or built now. `rescan` builds a new one even when a fresh one is saved.

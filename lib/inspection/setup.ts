@@ -1,3 +1,4 @@
+import { manifestRole } from "./calibrate";
 import { ownNames, type Facts } from "./collect";
 import type { Evidence, Finding, ProjectKind, SetupStep, StepPhase } from "./types";
 
@@ -1150,8 +1151,12 @@ export function setupFindings({ facts, files: f, link }: SetupInput): { findings
   const self = new Set([norm(repoName), ...[...ownNames(f.files, facts.repo.fullName)].map((n) => norm(n.replace(/^[^:]+:/, "")))]);
   const vuln = (facts.deps?.vulnerable ?? []).filter((v) => !self.has(norm(v.name)));
   if (vuln.length) {
-    const direct = vuln.filter((v) => deps.get(v.name.toLowerCase()) && !deps.get(v.name.toLowerCase())!.dev);
+    // Flaws listed only by examples, evals, tests or developer tooling aren't in what you install (lib/inspection/calibrate.ts).
+    const roleOf = (v: { name: string }) => manifestRole(deps.get(v.name.toLowerCase())!.file);
+    const direct = vuln.filter((v) => deps.get(v.name.toLowerCase()) && !deps.get(v.name.toLowerCase())!.dev && roleOf(v) === "main");
     const dev = vuln.filter((v) => deps.get(v.name.toLowerCase())?.dev);
+    const side = vuln.filter((v) => deps.get(v.name.toLowerCase()) && !deps.get(v.name.toLowerCase())!.dev && roleOf(v) === "side");
+    const through = vuln.length - direct.length - dev.length - side.length;
     // Important only for a high or critical flaw in something it ships; low, moderate or unrated ones are worth a look.
     const serious = direct.filter((v) => /critical|high/i.test(v.severity ?? ""));
     add({
@@ -1162,7 +1167,7 @@ export function setupFindings({ facts, files: f, link }: SetupInput): { findings
       priority: serious.length ? "important" : direct.length ? "improvement" : undefined,
       kind: "detected",
       title: direct.length ? `${plural(direct.length, "flawed package")} used directly` : "Flawed packages are indirect",
-      text: `Of the ${plural(vuln.length, "package")} with known flaws, ${direct.length ? `${direct.length} ${direct.length === 1 ? "is" : "are"} listed in its own manifests (${list(direct.map((v) => v.name))})` : "none are listed in its own manifests"}${dev.length ? `, ${dev.length} ${dev.length === 1 ? "is a development tool" : "are development tools"} (not shipped to users, but run in builds and CI)` : ""}, and ${vuln.length - direct.length - dev.length} ${vuln.length - direct.length - dev.length === 1 ? "comes" : "come"} in through other packages. A flaw only matters if the affected code is used; outdated isn't the same as vulnerable.`,
+      text: `Of the ${plural(vuln.length, "package")} with known flaws, ${direct.length ? `${direct.length} ${direct.length === 1 ? "is" : "are"} listed in its own manifests (${list(direct.map((v) => v.name))})` : "none are listed in its own manifests"}${dev.length ? `, ${dev.length} ${dev.length === 1 ? "is a development tool" : "are development tools"} (not shipped to users, but run in builds and CI)` : ""}${side.length ? `, ${side.length} ${side.length === 1 ? "is" : "are"} listed only by its examples, tests or tools (not what you install)` : ""}, and ${through} ${through === 1 ? "comes" : "come"} in through other packages. A flaw only matters if the affected code is used; outdated isn't the same as vulnerable.`,
       evidence: direct.slice(0, 3).map((v) => { const d = deps.get(v.name.toLowerCase())!; return ev(d.file, d.line); }),
       action: direct.length ? "Update the direct ones first; indirect ones usually get fixed when their parent package updates." : undefined,
     });
