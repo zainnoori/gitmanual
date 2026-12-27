@@ -1081,6 +1081,7 @@ async function shelfTotals(c: Client, weekAgo: number): Promise<ShelfTotals> {
 // Every repo page for the sitemap, most looked-up first (search engines read the top of big sitemaps first).
 // Every column here is in repos_shelf, so the sitemap reads that index, not the ~70 KB manuals.
 export type SitemapRepo = { fullName: string; analyzedAt: number; stars: number; views: number; votes: number; rising: boolean; facets: string };
+// It waits up to 30 s (not a page's 5): nobody is waiting on the sitemap, and giving up returns no repos at all.
 export function sitemapRepos(limit = 45000): Promise<SitemapRepo[]> {
   return safely([], async (c) => {
     const { rows } = await c.execute({
@@ -1097,7 +1098,7 @@ export function sitemapRepos(limit = 45000): Promise<SitemapRepo[]> {
       rising: r.rising_at != null,
       facets: String(r.facets ?? ""),
     }));
-  });
+  }, 30_000);
 }
 
 // ---------- Facebook page posts (see lib/facebook.ts) ----------

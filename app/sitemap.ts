@@ -1,5 +1,5 @@
 import type { MetadataRoute } from "next";
-import { ensureFacets, sitemapRepos, type SitemapRepo } from "@/lib/db";
+import { sitemapRepos, type SitemapRepo } from "@/lib/db";
 import { FACETS_VERSION } from "@/lib/facets";
 import { OS_SLUG, type OS } from "@/lib/os";
 import { sortedPicks } from "@/lib/picks";
@@ -24,10 +24,15 @@ const wanted = (r: SitemapRepo) => r.stars >= MIN_STARS || r.views >= MIN_VIEWS 
 const PAGE_OS: OS[] = ["windows", "linux"];
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  // Rows saved before the page/bait facts existed are filled in a hundred at a time (each read is a whole manual),
-  // so the sitemap stays quick; the lists and shelf fill them too (see ensureFacets).
-  await ensureFacets(100);
-  const repos = (await sitemapRepos(12000)).filter((r) => !r.facets.includes(" bait ") && wanted(r));
+  // Facts for older rows are filled in by the lists and shelf (ensureFacets), not here: reading a hundred whole
+  // manuals first made the sitemap slow enough to come out with no repos at all (2026-12-27: 61 URLs live, none of
+  // them manuals, since the Dec 24 deploy).
+  const all = await sitemapRepos(12000);
+  // No repos means the database didn't answer, not an empty shelf. Failing here keeps the last good sitemap (it's
+  // made again on the next request after the hour) instead of telling Google the manuals are gone. At build time
+  // there's no last copy to keep, so the build goes on and the hourly remake fills it in.
+  if (!all.length && process.env.NEXT_PHASE !== "phase-production-build") throw new Error("sitemap: no repos from the database, keeping the last sitemap");
+  const repos = all.filter((r) => !r.facets.includes(" bait ") && wanted(r));
   // A row not filled in yet keeps its Windows and Linux pages, as before, until its facts are there.
   const current = (r: SitemapRepo) => r.facets.startsWith(` ${FACETS_VERSION} `);
   const lists = (await loadLists()).filter(isPublished);
