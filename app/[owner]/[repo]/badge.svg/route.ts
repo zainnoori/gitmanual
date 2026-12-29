@@ -19,27 +19,31 @@ function escape(s: string) {
   return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 }
 
-// A shields-style README badge: [▣ setup manual | macOS · Windows · Linux], linking back to the manual.
+// A README badge in the shields.io "flat" style most GitHub READMEs use: grey label, coloured message, a faint top-to-bottom
+// sheen, white Verdana with a 1px shadow, 3px corners. [▣ setup manual | macOS · Windows · Linux], linking back to the manual.
 function badge(label: string, message: string): string {
   const icon = 14 + 4; // the box logo plus a gap
   const lw = icon + textWidth(label) + 14;
   const mw = textWidth(message) + 16;
   const w = lw + mw;
-  const text = (x: number, t: string, fill: string, len: number) =>
-    `<text x="${x}" y="14" fill="${fill}" textLength="${len}" lengthAdjust="spacingAndGlyphs">${escape(t)}</text>`;
+  const text = (x: number, t: string, len: number) =>
+    `<text x="${x}" y="15" fill="#010101" fill-opacity=".3" textLength="${len}" lengthAdjust="spacingAndGlyphs">${escape(t)}</text>` +
+    `<text x="${x}" y="14" textLength="${len}" lengthAdjust="spacingAndGlyphs">${escape(t)}</text>`;
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="20" role="img" aria-label="${escape(`${label}: ${message}`)}">
 <title>${escape(`${label}: ${message}`)}</title>
-<clipPath id="r"><rect width="${w}" height="20" rx="4"/></clipPath>
+<linearGradient id="s" x2="0" y2="100%"><stop offset="0" stop-color="#bbb" stop-opacity=".1"/><stop offset="1" stop-opacity=".1"/></linearGradient>
+<clipPath id="r"><rect width="${w}" height="20" rx="3" fill="#fff"/></clipPath>
 <g clip-path="url(#r)">
-<rect width="${lw}" height="20" fill="#15161a"/>
-<rect x="${lw}" width="${mw}" height="20" fill="#ff6b2c"/>
+<rect width="${lw}" height="20" fill="#555"/>
+<rect x="${lw}" width="${mw}" height="20" fill="#f0662a"/>
+<rect width="${w}" height="20" fill="url(#s)"/>
 </g>
 <g transform="translate(6 3) scale(0.54)" fill="none" stroke="#fff" stroke-width="2.2" stroke-linejoin="round">
-<path d="M13 2l10 5v12l-10 5-10-5V7z" fill="#ff6b2c"/><path d="M3 7l10 5 10-5M13 12v12"/>
+<path d="M13 2l10 5v12l-10 5-10-5V7z" fill="#f0662a"/><path d="M3 7l10 5 10-5M13 12v12"/>
 </g>
-<g font-family="Verdana,Geneva,DejaVu Sans,sans-serif" font-size="11">
-${text(icon + 7, label, "#fff", textWidth(label))}
-${text(lw + 8, message, "#15161a", textWidth(message))}
+<g fill="#fff" font-family="Verdana,Geneva,DejaVu Sans,sans-serif" font-size="11" text-rendering="geometricPrecision">
+${text(icon + 7, label, textWidth(label))}
+${text(lw + 8, message, textWidth(message))}
 </g>
 </svg>`;
 }
