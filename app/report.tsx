@@ -1360,7 +1360,7 @@ function GuideButton({ status, loading, written, onGuide, page }: { status: Guid
   );
 }
 
-// "Download the step-by-step guide" (the PDF manual): a dialog that shows what the PDF holds and who it's for, lets you pick a system (and
+// "Download your custom PDF guide" (the PDF manual): a dialog that shows what the PDF holds and who it's for, lets you pick a system (and
 // remember it in this browser), then gives the right next step: the PDF or Markdown for Pro, sign in or Get Pro for
 // everyone else. While Pro is off on the site, the PDF says "coming soon". Every PDF press
 // by someone without Pro is counted (app/api/interest) for the demand numbers on /admin/chat. #pdf in the URL opens
@@ -1445,8 +1445,8 @@ function DownloadManual({ repo, os }: { repo: string; os: OS }) {
   return (
     <>
       <button type="button" className="btn dl-toggle" onClick={open} aria-haspopup="dialog">
-        <PdfIcon /> <span className="lbl-full">Download the step-by-step guide</span>
-        <span className="lbl-short">Download the guide</span>
+        <PdfIcon /> <span className="lbl-full">Download your custom PDF guide</span>
+        <span className="lbl-short">Download PDF guide</span>
       </button>
       <dialog
         ref={dialog}
@@ -1631,7 +1631,7 @@ function useSavedInspection(repo: string): Saved | null {
   return state;
 }
 
-// "Run a Deep Inspection before you install", beside "Download the step-by-step guide" at the top of the manual: the same $-once
+// "Run a Deep Inspection before you install", beside "Download your custom PDF guide" at the top of the manual: the same $-once
 // unlock covers both, and each dialog says so. Pro or bought: straight to the report. Otherwise the Deep Inspection
 // dialog, with the saved report's numbers when there is one. The card further down keeps opening by itself on #inspect.
 function InspectButton({ repo }: { repo: string }) {
@@ -2098,12 +2098,14 @@ function InspectIcon() {
   );
 }
 
+// A PDF file: the orange page with its corner folded and an ink "PDF" label across it, so the button reads as a PDF at a glance.
 function PdfIcon() {
   return (
-    <svg className="pdf-icon" width="20" height="20" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" strokeLinecap="round">
-      <path d="M5 1.75h7.25L16 5.5v11.75a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V2.75a1 1 0 0 1 1-1z" fill="var(--wrench)" />
-      <path d="M12.25 1.75V5.5H16" fill="var(--sheet)" />
-      <path d="M10 8.5v6M7.5 12l2.5 2.5 2.5-2.5" stroke="var(--ink)" strokeWidth="1.7" />
+    <svg className="pdf-icon" width="22" height="22" viewBox="0 0 22 22" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" strokeLinecap="round">
+      <path d="M6 1.75h7.75L18 6v13.25a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V2.75a1 1 0 0 1 1-1z" fill="var(--wrench)" />
+      <path d="M13.75 1.75V6H18" fill="var(--sheet)" />
+      <rect x="1.5" y="10.5" width="14.5" height="7" rx="1.6" fill="var(--ink)" stroke="var(--ink)" />
+      <text x="8.75" y="16.15" textAnchor="middle" fill="var(--sheet)" stroke="none" fontSize="6.4" fontWeight="800" fontFamily="var(--sans)" letterSpacing="0.2">PDF</text>
     </svg>
   );
 }

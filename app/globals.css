@@ -1636,7 +1636,7 @@ button.fb-media { width: 100%; padding: 0; border: 0; border-block: 1.5px solid 
   .pro-preview { margin-top: 48px; padding: 22px; }
 }
 
-/* "Download the step-by-step guide" under "Before you start", and its dialog (app/report.tsx DownloadManual) */
+/* "Download your custom PDF guide" under "Before you start", and its dialog (app/report.tsx DownloadManual) */
 .dl-toggle { margin-top: 14px; min-height: 40px; border-radius: 10px; gap: 9px; }
 .dl-systems { display: inline-flex; padding: 3px; border: 1.5px solid var(--ink); border-radius: 999px; background: var(--paper); }
 .dl-systems button { border: 0; background: none; border-radius: 999px; padding: 5px 12px; font: var(--ui); font-size: var(--fs-meta); cursor: pointer; }
