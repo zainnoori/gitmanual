@@ -314,7 +314,12 @@ function markdown(text, a) {
     if (item) {
       flush();
       const tag = /\d/.test(item[1]) ? "ol" : "ul";
-      if (!list || list.tagName.toLowerCase() !== tag) out.append((list = el(tag)));
+      if (!list || list.tagName.toLowerCase() !== tag) {
+        list = el(tag);
+        // A numbered list split by a code block carries on from its own number (2., 3.…) instead of restarting at 1.
+        if (tag === "ol") list.start = parseInt(item[1], 10) || 1;
+        out.append(list);
+      }
       list.append(el("li", {}, inline(item[2])));
       continue;
     }
