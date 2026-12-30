@@ -3,6 +3,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { SITE } from "@/lib/lookup";
 import { githubApp } from "@/lib/session";
+import { proUrl } from "@/lib/site";
 import { CodeBlock, CopyButton } from "../ui";
 import { ENDPOINTS, ERRORS, MCP_TOOLS, type Endpoint } from "./endpoints";
 import { KeyPanel } from "./key";
@@ -232,7 +233,7 @@ export default function Developers() {
             <code>429</code> with a <code>Retry-After</code> header in seconds.{" "}
             {PRO && (
               <>
-                A key gets the Pro limits while its owner has <Link href="/pro">GitManual Pro</Link>; nothing to change in your code.{" "}
+                A key gets the Pro limits while its owner has <Link href={proUrl(null, "developers")}>GitManual Pro</Link>; nothing to change in your code.{" "}
               </>
             )}
             Need more? <Link href="/contact">Get in touch</Link>.

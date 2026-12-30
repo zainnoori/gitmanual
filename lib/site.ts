@@ -8,8 +8,22 @@ export const SITE_HOST = new URL(SITE_URL).host;
 // A page on this site to return to (a path, never another site), for links that go somewhere and come back.
 export const sitePath = (path: string | null | undefined) => (path && /^\/(?!\/)[^\s\\]*$/.test(path) ? path : null);
 
+// Which link sent someone to /pro, as UTM tags (utm_content): Vercel Analytics shows UTM parameters, not other
+// query strings, so Analytics → UTM content says which part of the site leads people to Pro.
+export type ProFrom = "nav" | "menu" | "footer" | "chat-limit" | "chat-upsell" | "pdf" | "pdf-note" | "download" | "unlock" | "guides" | "extension" | "newsletter" | "developers" | "terms";
+
 // "Get Pro" from a page: /pro remembers it and, once the person has Pro, takes them back there.
-export const proUrl = (back?: string | null) => (sitePath(back) ? `/pro?back=${encodeURIComponent(back!)}` : "/pro");
+export const proUrl = (back?: string | null, from?: ProFrom) => {
+  const q = new URLSearchParams();
+  if (sitePath(back)) q.set("back", back!);
+  if (from) {
+    q.set("utm_source", "gitmanual");
+    q.set("utm_campaign", "pro");
+    q.set("utm_content", from);
+  }
+  const query = q.toString();
+  return query ? `/pro?${query}` : "/pro";
+};
 
 // "Someone is signed in here": just "1", no name or id, so the header knows to ask /api/account who (the sign-in
 // cookie itself only goes to /api and can't be read by the page). Set at sign-in, removed at sign-out.

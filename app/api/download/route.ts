@@ -31,7 +31,7 @@ export async function GET(req: Request) {
   const settle = v.settle;
   if (!v.user) return NextResponse.redirect(new URL(`/api/github/connect?signin=1&back=${encodeURIComponent(`${back}#pdf`)}`, req.url));
   const access = await accessFor(v.user.id, repo);
-  if (!access.pro && !access.bought) return settle(NextResponse.redirect(new URL(`${proUrl(`${back}#pdf`)}&from=${format}`, req.url)));
+  if (!access.pro && !access.bought) return settle(NextResponse.redirect(new URL(proUrl(`${back}#pdf`, "download"), req.url)));
 
   try {
     const file = await manualFile(repo, os, format, req.headers);

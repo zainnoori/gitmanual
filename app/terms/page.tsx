@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { REPO_URL, SITE_HOST } from "@/lib/site";
+import { REPO_URL, SITE_HOST, proUrl } from "@/lib/site";
 import { DocPage } from "../doc";
 
 const PRO = process.env.PRO_ENABLED === "on" && Boolean(process.env.STRIPE_SECRET_KEY);
@@ -28,7 +28,7 @@ export default function Terms() {
             <li>
               <strong>What it is:</strong> a monthly or yearly subscription, tied to your GitHub account, that removes the daily limit on
               GitManual AI Agent answers, on the site and in the browser extension, and lets you download manuals as PDF or Markdown. A fair-use ceiling applies (see the{" "}
-              <Link href="/pro">Pro page</Link>), and new Pro features may be added.
+              <Link href={proUrl(null, "terms")}>Pro page</Link>), and new Pro features may be added.
             </li>
             <li>
               <strong>Who sells it:</strong> payments are processed by Stripe&apos;s Link, the seller of record, under its own terms. Prices

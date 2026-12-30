@@ -2,7 +2,7 @@ import { createCipheriv, createDecipheriv, createHash, randomBytes } from "node:
 import type { NewsletterRepo } from "./db";
 import { brandSender, deliver } from "./email";
 import { OS_LABEL, OS_LIST } from "./os";
-import { SITE_URL } from "./site";
+import { SITE_URL, proUrl } from "./site";
 
 // The newsletter ("Top 5 this week"), one step: the address entered on /newsletter or in the footer
 // (POST /api/newsletter) becomes a Resend contact in the RESEND_NEWSLETTER_SEGMENT segment right away, and gets a
@@ -172,7 +172,7 @@ export function composeIssue(repos: NewsletterRepo[], now = Date.now()): { subje
 <p style="margin:0 0 8px;font-size:26px;font-weight:800">Top ${repos.length} this week</p>
 <p style="margin:0 0 24px;color:#5b5d66">Repos that took off on GitHub this week, each with a step-by-step setup manual for your computer.</p>
 <table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;border-collapse:collapse">${repos.map(item).join("")}</table>
-<p style="margin:8px 0 16px;padding:14px 16px;background:#fff4ec;border-radius:10px">Before you install one: the <a href="${SITE_URL}/pro" style="color:#c2410c">Deep Inspection</a> checks its license, security and upkeep.</p>
+<p style="margin:8px 0 16px;padding:14px 16px;background:#fff4ec;border-radius:10px">Before you install one: the <a href="${SITE_URL}${proUrl(null, "newsletter").replace(/&/g, "&amp;")}" style="color:#c2410c">Deep Inspection</a> checks its license, security and upkeep.</p>
 <p style="margin:0 0 24px"><a href="${SITE_URL}/shelf?rising=1" style="color:#c2410c">See everything rising →</a></p>
 <p style="margin:0;font-size:13px;color:#8a8c94">You get this because you signed up at gitmanual.com. <a href="${UNSUBSCRIBE}" style="color:#8a8c94">Unsubscribe</a></p>
 </div></body></html>`;

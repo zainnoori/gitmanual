@@ -307,7 +307,7 @@ export function Chat({ repo, os }: { repo: string; os: OS }) {
                   {t.upgrade && (
                     <>
                       {" "}
-                      <a href={proUrl(`${back.split("#")[0]}#ask`)}>Get Pro for unlimited answers</a>.
+                      <a href={proUrl(`${back.split("#")[0]}#ask`, "chat-limit")}>Get Pro for unlimited answers</a>.
                     </>
                   )}
                 </p>
@@ -330,7 +330,7 @@ export function Chat({ repo, os }: { repo: string; os: OS }) {
               {status.proOffer && (
                 <>
                   {" "}
-                  <a href={proUrl(`${back.split("#")[0]}#ask`)}>Get Pro</a> for unlimited answers.
+                  <a href={proUrl(`${back.split("#")[0]}#ask`, "chat-limit")}>Get Pro</a> for unlimited answers.
                 </>
               )}
             </>
@@ -390,7 +390,7 @@ export function Chat({ repo, os }: { repo: string; os: OS }) {
             {status.proOffer && left <= 3 && (
               <>
                 {" "}
-                · <a href={proUrl(`${back.split("#")[0]}#ask`)}>Go unlimited</a>
+                · <a href={proUrl(`${back.split("#")[0]}#ask`, "chat-upsell")}>Go unlimited</a>
               </>
             )}
           </p>

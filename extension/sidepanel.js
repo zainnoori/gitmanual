@@ -169,8 +169,14 @@ function handle(e, c, a) {
 }
 
 // GitManual Pro opens on the site, in a new tab.
-const proLink = (text) =>
-  el("a", { href: `${SITE}/pro${repo ? `?back=${encodeURIComponent(`/${repo}#ask`)}` : ""}`, target: "_blank", rel: "noopener" }, text);
+// The UTM tags say on the site's analytics that the visit came from the extension (lib/site.ts proUrl).
+const proLink = (text) => {
+  const q = new URLSearchParams(repo ? { back: `/${repo}#ask` } : {});
+  q.set("utm_source", "gitmanual");
+  q.set("utm_campaign", "pro");
+  q.set("utm_content", "extension");
+  return el("a", { href: `${SITE}/pro?${q}`, target: "_blank", rel: "noopener" }, text);
+};
 
 function signIn() {
   chrome.tabs.create({ url: `${SITE}/api/github/connect?signin=1&back=${encodeURIComponent(repo ? `/${repo}` : "/")}` });

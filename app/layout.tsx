@@ -3,7 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { Analytics } from "@vercel/analytics/next";
 import { Bricolage_Grotesque, Geist, Geist_Mono } from "next/font/google";
-import { AD_FREE_COOKIE } from "@/lib/site";
+import { AD_FREE_COOKIE, proUrl } from "@/lib/site";
 import { NEWSLETTER_ENABLED } from "@/lib/newsletter";
 import { NewsletterSignup } from "./newsletter-signup";
 import { ReportProblem } from "./report-problem";
@@ -104,7 +104,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
               <Link href="/how-it-works">How it works</Link>
               <Link href="/developers">API &amp; MCP</Link>
               {NEWSLETTER_ENABLED() && <Link href="/newsletter">Newsletter</Link>}
-              {PRO && <Link href="/pro">GitManual Pro</Link>}
+              {PRO && <Link href={proUrl(null, "footer")}>GitManual Pro</Link>}
               <Link href="/advertise">Advertise</Link>
               {EXTENSION_URL && (
                 // Google's own badge, unchanged except for size (its branding rules), linked to the store page.

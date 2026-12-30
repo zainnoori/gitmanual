@@ -101,7 +101,7 @@ export function UnlockChoice({
         <BuyRepo repo={repo} back={back} signedIn className="btn" label={`Unlock this repo · ${REPO_PRICE}`} onBuy={onChoose} />
         <span>
           or{" "}
-          <a href={proUrl(back)} onClick={onChoose}>
+          <a href={proUrl(back, "unlock")} onClick={onChoose}>
             get Pro
           </a>{" "}
           for every repo
@@ -134,7 +134,7 @@ export function UnlockChoice({
           <li>Unlimited AI answers, no ads</li>
         </ul>
         <p className="unlock-what">Cancel any time.</p>
-        <a className="btn" href={proUrl(back)} onClick={onChoose}>
+        <a className="btn" href={proUrl(back, "unlock")} onClick={onChoose}>
           Get Pro
         </a>
       </div>

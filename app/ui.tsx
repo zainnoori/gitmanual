@@ -8,7 +8,7 @@ import { compactCount } from "@/lib/format";
 import { parseRepoUrl } from "@/lib/github";
 import type { Arch } from "@/lib/install";
 import type { OS } from "@/lib/os";
-import { AD_FREE_COOKIE, SIGNED_IN_COOKIE } from "@/lib/site";
+import { AD_FREE_COOKIE, SIGNED_IN_COOKIE, proUrl } from "@/lib/site";
 
 // Phones and tablets: people reading about a repo they'll install later on a computer.
 export function isPhone(): boolean {
@@ -206,7 +206,7 @@ export function NavLinks({ repo, stars, extension, pro }: { repo: string | null;
         ))}
         {pro && (
           <Link
-            href="/pro"
+            href={proUrl(null, "nav")}
             className={havePro ? "nav-pro nav-pro-have" : "nav-pro"}
             aria-current={path === "/pro" ? "page" : undefined}
             aria-label={havePro ? "GitManual Pro: your plan" : "GitManual Pro"}
@@ -432,7 +432,7 @@ function AccountMenu({ pro: proSite }: { pro: boolean }) {
           </Link>
         )}
         {me.proEnabled && proSite && (
-          <Link role="menuitem" href="/pro">
+          <Link role="menuitem" href={proUrl(null, "menu")}>
             {me.pro ? "Your Pro plan" : "Get GitManual Pro"}
           </Link>
         )}

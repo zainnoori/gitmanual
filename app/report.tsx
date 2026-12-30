@@ -1345,7 +1345,7 @@ function GuideButton({ status, loading, written, onGuide, page }: { status: Guid
     );
   if (status && !status.saved && status.left === 0)
     return status.proOffer && !status.pro ? (
-      <a className="btn btn-sm btn-go" href={proUrl(page)}>
+      <a className="btn btn-sm btn-go" href={proUrl(page, "guides")}>
         Get Pro for more guides
       </a>
     ) : (
@@ -1569,7 +1569,7 @@ function DownloadManual({ repo, os }: { repo: string; os: OS }) {
                 </a>
               ) : pro.login ? (
                 PDF_DESIGN ? null : (
-                  <a className="btn btn-go" href={proUrl(`${back}`)} onClick={() => countPdf()}>
+                  <a className="btn btn-go" href={proUrl(`${back}`, "pdf")} onClick={() => countPdf()}>
                     Get Pro to download <span className="dl-pro">Pro</span>
                   </a>
                 )
@@ -1661,7 +1661,7 @@ function UnlockPrice({ repo }: { repo: string }) {
   if (!state || state.pro || state.bought) return null;
   return (
     <p className="get-price">
-      PDF guide + Deep Inspection for this repo: <b>{REPO_PRICE} once</b>, or every repo with <Link href={proUrl(`/${repo}`)}>Pro</Link>.
+      PDF guide + Deep Inspection for this repo: <b>{REPO_PRICE} once</b>, or every repo with <Link href={proUrl(`/${repo}`, "pdf-note")}>Pro</Link>.
     </p>
   );
 }
