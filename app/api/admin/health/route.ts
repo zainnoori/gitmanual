@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { dbPing, healthMarks } from "@/lib/db";
+import { dbPing, healthMarks, shelfIndexHealth } from "@/lib/db";
 import { isAdmin, viewer } from "@/lib/viewer";
 
 // For site admins (ADMIN_GITHUB_LOGINS): is each part set up, and when did the background jobs last run.
@@ -31,7 +31,38 @@ async function resendDomains(): Promise<Check> {
   }
 }
 
-export async function GET() {
+// The live sitemap: it once kept serving 61 pages and no manuals for weeks (the database didn't answer when it was
+// built), and nothing said so. Fewer than 100 pages means the manuals are missing.
+async function sitemapCheck(origin: string): Promise<Check> {
+  const name = "Sitemap";
+  try {
+    const r = await fetch(`${origin}/sitemap.xml`, { cache: "no-store", signal: AbortSignal.timeout(20_000) });
+    if (!r.ok) return { name, ok: false, detail: `/sitemap.xml answered ${r.status}.` };
+    const pages = ((await r.text()).match(/<loc>/g) ?? []).length;
+    const age = Number(r.headers.get("age") ?? 0);
+    const old = age > 6 * 3600 ? ` Served from a copy ${Math.round(age / 3600)} hours old.` : "";
+    return { name, ok: pages >= 100 && !old, detail: `${pages.toLocaleString("en-US")} pages${pages < 100 ? ": the manuals are missing" : ""}.${old}` };
+  } catch (e) {
+    return { name, ok: false, detail: `Couldn't read /sitemap.xml: ${e instanceof Error ? e.message : String(e)}` };
+  }
+}
+
+// The saved list of shelf repos the suggestions and counts come from (lib/db.ts loadFacetIndex): rebuilt every 30
+// minutes, so one much older means rebuilds are failing.
+async function shelfIndexCheck(): Promise<Check> {
+  const name = "Shelf index";
+  try {
+    const s = await shelfIndexHealth();
+    if (!s) return { name, ok: null, detail: "Not built yet: the first manual or shelf view builds it." };
+    const hours = (Date.now() - s.at) / 36e5;
+    const late = s.at === 0 || hours > 2;
+    return { name, ok: !late && s.repos > 0, detail: `${s.repos.toLocaleString("en-US")} repos, ${s.at ? `built ${hours < 1 ? `${Math.round(hours * 60)} min` : `${hours.toFixed(1)} hours`} ago` : "waiting for a rebuild"}${late ? ": rebuilds may be failing" : ""}.` };
+  } catch (e) {
+    return { name, ok: false, detail: `Couldn't read it: ${e instanceof Error ? e.message : String(e)}` };
+  }
+}
+
+export async function GET(req: Request) {
   const { user } = await viewer();
   if (!user || !isAdmin(user.login)) return NextResponse.json({ error: "Admins only." }, { status: 403, headers: NO_STORE });
 
@@ -62,13 +93,15 @@ export async function GET() {
     { name: "Personal sender", ok: has("EMAIL_FROM_PERSONAL") ? true : null, detail: has("EMAIL_FROM_PERSONAL") ? "Set." : "Not set: /admin/email only sends from hello@." },
   ];
 
-  const [resend, ping, marks] = await Promise.all([
+  const [resend, ping, marks, sitemap, shelf] = await Promise.all([
     resendDomains(),
     dbPing().then(
       (ms) => ({ name: "Database answer time", ok: ms < 1500, detail: `${ms} ms for a trivial query${ms >= 1500 ? ": slow" : ""}.` }),
       (e) => ({ name: "Database answer time", ok: false, detail: `No answer: ${e instanceof Error ? e.message : String(e)}` }),
     ),
     healthMarks().catch(() => []),
+    sitemapCheck(new URL(req.url).origin),
+    shelfIndexCheck(),
   ]);
 
   // Daily jobs should have run in the last ~26 hours.
@@ -86,5 +119,5 @@ export async function GET() {
     return { name: LABEL[name] ?? name, at: m?.at ?? null, ok: m ? m.ok && !late : null, detail: m ? `${m.note ?? ""}${late ? (name === "cron-newsletter" ? " (more than a week ago)" : " (more than a day ago)") : ""}` : "Not seen since this page was added." };
   });
 
-  return NextResponse.json({ checks: [ping, resend, ...settings], runs }, { headers: NO_STORE });
+  return NextResponse.json({ checks: [ping, shelf, sitemap, resend, ...settings], runs }, { headers: NO_STORE });
 }

@@ -943,6 +943,31 @@ code.flow-label { font: 600 var(--fs-meta)/1.4 var(--mono); background: none; bo
 .admin-tile-label { font: var(--ui); font-size: var(--fs-meta); }
 .admin-tiles small { color: var(--pencil); font-size: var(--fs-meta); }
 .admin-tiles a.hot small { color: inherit; }
+/* /admin/growth: headline numbers (some aren't links), then one small bar chart per metric. */
+.growth-tiles li > div { display: grid; gap: 2px; height: 100%; padding: 14px 16px; border: 1.5px solid var(--ink); border-radius: 12px; background: var(--sheet); }
+.growth-change { font-variant-numeric: tabular-nums; }
+.growth-change.up, .growth-change.down { color: var(--ink); font-weight: 600; }
+.growth-meta { color: var(--pencil); font-size: var(--fs-meta); }
+.growth-meta .btn { margin-left: 6px; }
+.growth-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; margin: 0 0 18px; }
+.growth-chart { margin: 0; padding: 12px 14px 10px; border: 1.5px solid var(--line-strong); border-radius: 12px; background: var(--sheet); }
+.growth-chart figcaption { display: grid; gap: 1px; margin-bottom: 8px; }
+.growth-chart-label { font: var(--ui); font-size: var(--fs-meta); }
+.growth-chart-value { font: 800 22px/1.15 var(--display); letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.growth-chart small { color: var(--pencil); font-size: var(--fs-label); }
+.growth-chart svg { display: block; width: 100%; height: 72px; overflow: visible; }
+.growth-base { stroke: var(--line-strong); stroke-width: 1; }
+.growth-bar rect:not(.growth-hit) { fill: var(--ink); }
+.growth-bar.partial rect:not(.growth-hit) { fill: var(--line-strong); }
+.growth-hit { fill: transparent; }
+.growth-bar:hover rect:not(.growth-hit) { fill: var(--wrench); }
+.growth-axis { display: flex; justify-content: space-between; margin-top: 4px; color: var(--pencil); font: var(--fs-label) var(--mono); }
+.growth-table { margin: 0 0 28px; }
+.growth-table > summary { cursor: pointer; font: 600 var(--fs-small) var(--sans); }
+.growth-table[open] > summary { margin-bottom: 8px; }
+.growth-note { color: var(--pencil); font-size: var(--fs-meta); }
+.growth-gaps { color: var(--pencil); }
+.growth .doc-table th, .growth .doc-table td { white-space: nowrap; } /* numbers and months never break; the table scrolls sideways on a phone */
 .doc-body .admin-waiting { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
 .doc-body .admin-waiting li { margin: 0; display: flex; justify-content: space-between; align-items: start; gap: 16px; padding: 12px 14px; border: 1.5px solid var(--line-strong); border-radius: 10px; background: var(--sheet); }
 .admin-waiting small { color: var(--pencil); }

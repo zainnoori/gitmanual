@@ -952,6 +952,16 @@ async function facetIndex(): Promise<FacetIndex | null> {
   return Promise.race([loadFacetIndex(), late]).finally(() => clearTimeout(timer));
 }
 
+// For /admin/health: when the saved shelf index was last built and how many repos it holds. Null before the first build.
+export function shelfIndexHealth(): Promise<{ at: number; repos: number } | null> {
+  return strictly(async (c) => {
+    const { rows } = await c.execute({ sql: "SELECT at, data FROM snapshots WHERE k = ?", args: [SNAPSHOT_KEY] }).catch(() => ({ rows: [] as Record<string, unknown>[] }));
+    const r = rows[0];
+    if (!r || r.data == null) return null;
+    return { at: Number(r.at), repos: unpackIndex(r.data as ArrayBuffer, Number(r.at)).rows.length };
+  });
+}
+
 // A repo left or came back to the shelf: the saved index is rebuilt on the next read. This server keeps its copy
 // until then instead of dropping it (which made the next page wait for a full read).
 function staleFacetIndex(c: Client): Promise<unknown> {

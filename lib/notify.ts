@@ -4,7 +4,8 @@ import { SITE_URL } from "./site";
 // Emails to the site's admins: a new problem report, a purchase, a new Pro member, the database not answering,
 // and a daily summary (app/api/cron/digest). Sent with Resend from hello@, like the rest.
 //   ADMIN_EMAIL=you@example.com (several: comma-separated). Not set: nothing is sent.
-//   ADMIN_NOTIFY=each (default: every event, plus the daily summary) | daily (only the summary) | off
+//   ADMIN_NOTIFY=each (default: every event, plus the daily summary) | daily (only the summary, and the database
+//   failing, at most every 6 hours: it once failed for over a week unnoticed) | off
 // Never in the way: a failure is logged and the request carries on.
 
 const admins = () =>
@@ -15,10 +16,10 @@ const admins = () =>
 const mode = () => (["daily", "off"].includes(process.env.ADMIN_NOTIFY ?? "") ? (process.env.ADMIN_NOTIFY as "daily" | "off") : "each");
 
 // key: the same event sent twice (a Stripe retry) is one email; Resend keeps keys for 24 hours.
-export async function notifyAdmins(subject: string, markdown: string, key: string, opts: { summary?: boolean } = {}): Promise<void> {
+export async function notifyAdmins(subject: string, markdown: string, key: string, opts: { summary?: boolean; urgent?: boolean } = {}): Promise<void> {
   const to = admins();
   const m = mode();
-  if (!to.length || m === "off" || (m === "daily" && !opts.summary)) return;
+  if (!to.length || m === "off" || (m === "daily" && !opts.summary && !opts.urgent)) return;
   const body = composeEmail({ subject, body: markdown, format: "markdown" });
   await Promise.all(
     to.map((addr, i) => deliver({ to: addr, subject: `[gitmanual] ${subject}`, key: `notify/${key}/${i}`, ...body }).catch((e) => console.error("gitmanual notify:", e))),
@@ -85,7 +86,9 @@ export function notifyDbTrouble(detail: string) {
   dbLastSent = now;
   const n = dbMisses;
   dbMisses = 0;
-  const hour = new Date(now).toISOString().slice(0, 13);
+  // The send key makes it one email per hour across every server (Resend drops repeats), one per 6 hours in daily mode.
+  const at = new Date(now);
+  const slot = mode() === "daily" ? `${at.toISOString().slice(0, 10)}-${Math.floor(at.getUTCHours() / 6)}` : at.toISOString().slice(0, 13);
   void notifyAdmins(
     "The database is slow or not answering",
     [
@@ -93,6 +96,7 @@ export function notifyDbTrouble(detail: string) {
       "Pages still load (they go on without it), but saving, counts and Pro checks may fail. Check Turso's status and usage, and the Vercel logs (search for \"gitmanual db\").",
       `[Health](${SITE_URL}/admin/health)`,
     ].join("\n\n"),
-    `db/${hour}`,
+    `db/${slot}`,
+    { urgent: true },
   );
 }

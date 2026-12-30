@@ -1,6 +1,7 @@
 // The admin pages' own menu, on every page under /admin. Only links: each page's API checks who's signed in.
 const PAGES = [
   { id: "home", href: "/admin", label: "Home" },
+  { id: "growth", href: "/admin/growth", label: "Growth" },
   { id: "problems", href: "/admin/problems", label: "Inbox" },
   { id: "purchases", href: "/admin/purchases", label: "Purchases" },
   { id: "users", href: "/admin/users", label: "Users" },
