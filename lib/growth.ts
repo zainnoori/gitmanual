@@ -33,9 +33,7 @@ export type GrowthReport = {
   pro: { month: number; year: number; cancelling: number; churned30d: number; mrr: number }; // mrr in US cents a month
   months: GrowthMonth[];
   otherRevenue: { currency: string; cents: number }[]; // last 6 months, not in US dollars
-  api: { keys: number; active7d: number; uses: number };
   shelf: number;
-  interest: { feature: string; last7: number; prev7: number }[]; // clicks on "coming soon" buttons
   growing: { fullName: string; last7: number; prev7: number }[];
 };
 
@@ -124,7 +122,7 @@ async function build(now: number): Promise<GrowthReport> {
       return t;
     };
 
-    const [pro, months, monthSpend, other, api, shelf, interest, growing] = await Promise.all([
+    const [pro, months, monthSpend, other, shelf, growing] = await Promise.all([
       q(
         `SELECT COALESCE(SUM(plan = 'month'), 0) AS m, COALESCE(SUM(plan = 'year'), 0) AS y, COALESCE(SUM(cancel_at_period_end = 1), 0) AS c,
            (SELECT COUNT(*) FROM subscriptions WHERE status = 'canceled' AND updated_at >= ?) AS churned
@@ -138,13 +136,7 @@ async function build(now: number): Promise<GrowthReport> {
       ),
       q("SELECT substr(day, 1, 7) AS month, SUM(COALESCE(cost, reserved)) AS m FROM chat_spend WHERE day >= ? GROUP BY month", [iso(monthsFrom)]),
       q(`SELECT currency, SUM(amount) AS cents FROM purchases WHERE paid_at >= ? AND currency <> 'usd' AND ${NOT_TEST} GROUP BY currency`, [monthsFrom]),
-      q("SELECT COUNT(*) AS keys, COALESCE(SUM(last_used >= ?), 0) AS active, COALESCE(SUM(uses), 0) AS uses FROM api_keys WHERE blocked = 0", [now - 7 * DAY]),
       q("SELECT COUNT(*) AS n FROM repos WHERE key NOT LIKE '%@%' AND key NOT IN (SELECT key FROM repo_gone)"),
-      q(
-        `SELECT feature, COALESCE(SUM(CASE WHEN day >= ? THEN clicks END), 0) AS a, COALESCE(SUM(CASE WHEN day < ? THEN clicks END), 0) AS b
-         FROM interest WHERE day >= ? AND day < ? GROUP BY feature ORDER BY a DESC`,
-        [iso(last7From), iso(last7From), iso(prev7From), iso(today)],
-      ),
       q(
         `SELECT d.key, r.full_name, d.a, d.b FROM (
            SELECT key, COALESCE(SUM(CASE WHEN day >= ? THEN views END), 0) AS a, COALESCE(SUM(CASE WHEN day < ? THEN views END), 0) AS b
@@ -183,9 +175,7 @@ async function build(now: number): Promise<GrowthReport> {
       },
       months: [...monthly.values()],
       otherRevenue: other.map((r) => ({ currency: String(r.currency), cents: Number(r.cents) })),
-      api: { keys: Number(api[0]?.keys ?? 0), active7d: Number(api[0]?.active ?? 0), uses: Number(api[0]?.uses ?? 0) },
       shelf: Number(shelf[0]?.n ?? 0),
-      interest: interest.map((r) => ({ feature: String(r.feature), last7: Number(r.a), prev7: Number(r.b) })),
       growing: growing
         .filter((r) => Number(r.a) > Number(r.b))
         .map((r) => ({ fullName: r.full_name == null ? String(r.key) : String(r.full_name), last7: Number(r.a), prev7: Number(r.b) })),

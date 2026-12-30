@@ -1363,7 +1363,7 @@ function GuideButton({ status, loading, written, onGuide, page }: { status: Guid
 // "Download your custom PDF guide" (the PDF manual): a dialog that shows what the PDF holds and who it's for, lets you pick a system (and
 // remember it in this browser), then gives the right next step: the PDF or Markdown for Pro, sign in or Get Pro for
 // everyone else. While Pro is off on the site, the PDF says "coming soon". Every PDF press
-// by someone without Pro is counted (app/api/interest) for the demand numbers on /admin/chat. #pdf in the URL opens
+// by someone without Pro is counted (app/api/interest) for the demand numbers on /admin/features. #pdf in the URL opens
 // it, which is how it comes back open after signing in.
 type ProStatus = { enabled: boolean; login?: string | null; pro?: boolean; bought?: boolean; prices?: { month: number; year: number; currency: string } | null };
 // The PDF design is a private package (next.config.mjs); copies of gitmanual without it offer Markdown only.

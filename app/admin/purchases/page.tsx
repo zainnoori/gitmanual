@@ -5,12 +5,12 @@ import { PurchasesAdmin } from "./list";
 
 export const metadata: Metadata = { title: "Purchases (admin)", robots: { index: false, follow: false } };
 
-// One-time repo purchases ($4.99 a repo) and Pro subscriptions. Only for ADMIN_GITHUB_LOGINS (checked by the API).
-export default function AdminPurchases() {
+// One-time repo purchases ($4.99 a repo). Only for ADMIN_GITHUB_LOGINS (checked by the API).
+export default function AdminPurchasesPage() {
   return (
     <DocPage eyebrow="Admin" title="Purchases" wide>
       <AdminNav current="purchases" />
-      <PurchasesAdmin />
+      <PurchasesAdmin show="purchases" />
     </DocPage>
   );
 }

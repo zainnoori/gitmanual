@@ -931,6 +931,14 @@ code.flow-label { font: 600 var(--fs-meta)/1.4 var(--mono); background: none; bo
 .admin-nav a:hover { border-color: var(--ink); }
 .admin-nav a[aria-current="page"] { background: var(--ink); border-color: var(--ink); color: var(--sheet); }
 .admin-nav a:focus-visible { outline: 2px solid var(--wrench); outline-offset: 2px; }
+.admin-nav-wrap { margin: 0 0 22px; }
+.admin-nav-wrap .admin-nav { margin-bottom: 0; }
+/* The open section's pages: a quieter second row, underlined like tabs. */
+.admin-tabs { display: flex; flex-wrap: wrap; gap: 4px 18px; padding: 12px 2px 0; }
+.admin-tabs a { padding: 2px 0 4px; border-bottom: 2px solid transparent; font: var(--ui); font-size: var(--fs-meta); color: var(--pencil); text-decoration: none; }
+.admin-tabs a:hover { color: var(--ink); }
+.admin-tabs a[aria-current="page"] { color: var(--ink); border-bottom-color: var(--wrench); }
+.admin-tabs a:focus-visible { outline: 2px solid var(--wrench); outline-offset: 2px; }
 
 /* /admin: the overview */
 .doc-body .admin-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; margin: 0 0 28px; padding: 0; list-style: none; }
@@ -943,6 +951,8 @@ code.flow-label { font: 600 var(--fs-meta)/1.4 var(--mono); background: none; bo
 .admin-tile-label { font: var(--ui); font-size: var(--fs-meta); }
 .admin-tiles small { color: var(--pencil); font-size: var(--fs-meta); }
 .admin-tiles a.hot small { color: inherit; }
+.admin-trouble { padding: 10px 14px; border: 1.5px solid var(--ink); border-radius: 12px; background: var(--wrench); }
+.admin-trouble a { color: inherit; }
 /* /admin/growth: headline numbers (some aren't links), then one small bar chart per metric. */
 .growth-tiles li > div { display: grid; gap: 2px; height: 100%; padding: 14px 16px; border: 1.5px solid var(--ink); border-radius: 12px; background: var(--sheet); }
 .growth-change { font-variant-numeric: tabular-nums; }

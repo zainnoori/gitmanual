@@ -443,7 +443,7 @@ function AccountMenu({ pro: proSite }: { pro: boolean }) {
           Private repos
         </Link>
         {me.admin && (
-          <Link role="menuitem" href="/admin/chat">
+          <Link role="menuitem" href="/admin">
             Admin
           </Link>
         )}

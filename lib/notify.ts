@@ -69,7 +69,7 @@ export function notifySubscription(s: { subscription: string; plan: string | nul
     `${live ? "" : "[Test] "}New Pro member${plan ? ` (${plan})` : ""}`,
     [
       `Someone${s.login ? ` (@${s.login})` : ""} subscribed to GitManual Pro${plan ? `, ${plan}` : ""}.`,
-      `[Purchases](${SITE_URL}/admin/purchases) · [Email them](${SITE_URL}/admin/email?kind=subscription&id=${encodeURIComponent(s.subscription)})`,
+      `[Pro members](${SITE_URL}/admin/pro) · [Email them](${SITE_URL}/admin/email?kind=subscription&id=${encodeURIComponent(s.subscription)})`,
     ].join("\n\n"),
     `subscription/${s.subscription}`,
   );

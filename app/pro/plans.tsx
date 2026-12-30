@@ -260,7 +260,7 @@ export function Plans({ prices: saved, free, contact }: { prices: Prices; free: 
 }
 
 // The Team plan isn't built yet: its card says what's planned and counts who'd want it (app/api/interest, "team"),
-// once per browser, without asking for an email. The numbers are on /admin/chat.
+// once per browser, without asking for an email. The numbers are on /admin/features.
 const WAITLIST = "gitmanual-team-waitlist";
 
 function TeamCard({ contact }: { contact: boolean }) {

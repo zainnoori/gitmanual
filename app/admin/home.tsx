@@ -17,7 +17,9 @@ const ago = (ms: number) => {
 };
 
 export function AdminHome() {
-  const [o, setO] = useState<(AdminOverview & { advertiseChecked?: string | null; advertiseSite?: number }) | null>(null);
+  const [o, setO] = useState<AdminOverview | null>(null);
+  // Health problems, read on their own so a slow check never holds up the rest of this page.
+  const [trouble, setTrouble] = useState<string[] | null>(null);
   const [error, setError] = useState<"denied" | string | null>(null);
 
   useEffect(() => {
@@ -27,6 +29,12 @@ export function AdminHome() {
       if (!r.ok) return setError(j.error ?? "Couldn't load the overview.");
       setO(j);
     });
+    fetch("/api/admin/health", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j: { checks: { name: string; ok: boolean | null }[]; runs: { name: string; ok: boolean | null }[] } | null) => {
+        if (j) setTrouble([...j.checks, ...j.runs].filter((c) => c.ok === false).map((c) => c.name));
+      })
+      .catch(() => {});
   }, []);
 
   if (error === "denied")
@@ -42,21 +50,21 @@ export function AdminHome() {
   const tiles: { label: string; value: string; sub?: string; href: string; hot?: boolean }[] = [
     { label: "Waiting for an answer", value: String(o.unanswered), sub: `${o.openProblems} open in all`, href: "/admin/problems", hot: o.unanswered > 0 },
     { label: "Reports bought, 7 days", value: String(o.purchases7d.count), sub: `${revenue} before tax`, href: "/admin/purchases" },
-    { label: "Pro members", value: String(o.proRunning), href: "/admin/purchases" },
+    { label: "Pro members", value: String(o.proRunning), sub: "Revenue by month", href: "/admin/money" },
     { label: "Users", value: o.users.toLocaleString(), sub: `${o.newUsers7d} new in 7 days`, href: "/admin/users" },
-    { label: "Emails sent, 7 days", value: String(o.emails7d), href: "/admin/email" },
     { label: "Chat spend today", value: `$${o.chatSpendToday.toFixed(2)}`, sub: "UTC day", href: "/admin/chat" },
-    {
-      label: "Site analytics on /advertise",
-      value: o.advertiseSite ? "Edit" : "Add",
-      sub: o.advertiseSite ? `Checked ${o.advertiseChecked ?? "—"}` : "Not shown yet: add your Vercel numbers",
-      href: "/admin/advertise",
-      hot: !o.advertiseSite,
-    },
   ];
 
   return (
     <>
+      {trouble && trouble.length > 0 && (
+        <p className="admin-trouble" role="status">
+          <strong>Needs a look:</strong> {trouble.join(", ")}. <a href="/admin/health">Open Health</a>
+        </p>
+      )}
+      <p>
+        Trends over time are on <a href="/admin/growth">Growth</a>; money by month on <a href="/admin/money">Revenue</a>.
+      </p>
       <ul className="admin-tiles">
         {tiles.map((t) => (
           <li key={t.label}>

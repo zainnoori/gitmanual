@@ -30,7 +30,8 @@ const RUNNING = new Set(["active", "trialing", "past_due"]);
 // Stripe test mode (test keys) makes cs_test_ sessions: shown, tagged, and left out of the totals.
 const isTest = (p: AdminPurchase) => p.session.startsWith("cs_test_");
 
-export function PurchasesAdmin() {
+// Two tabs under Money read the same list: one-time purchases, or Pro subscriptions.
+export function PurchasesAdmin({ show }: { show: "purchases" | "pro" }) {
   const [data, setData] = useState<{ purchases: AdminPurchase[]; subscriptions: AdminSubscription[] } | null>(null);
   const [error, setError] = useState<"denied" | string | null>(null);
 
@@ -46,7 +47,7 @@ export function PurchasesAdmin() {
   if (error === "denied")
     return (
       <p>
-        Admins only. <a href="/api/github/connect?signin=1&back=/admin/purchases">Sign in with GitHub</a> with an account listed in{" "}
+        Admins only. <a href={`/api/github/connect?signin=1&back=${show === "pro" ? "/admin/pro" : "/admin/purchases"}`}>Sign in with GitHub</a> with an account listed in{" "}
         <code>ADMIN_GITHUB_LOGINS</code>.
       </p>
     );
@@ -63,16 +64,22 @@ export function PurchasesAdmin() {
 
   return (
     <>
-      <p>
-        One-time repo purchases: <strong>{recent.length}</strong> in the last 30 days ({totals(recent)}), <strong>{real.length}</strong> in all (
-        {totals(real)}){tests ? `, not counting ${tests} in test mode` : ""}. Amounts are before tax. Pro: <strong>{running.length}</strong> running ({plans("month")} monthly, {plans("year")} yearly).{" "}
-        <a href="/api/admin/purchases?format=csv" download>
-          Download purchases as CSV
-        </a>
-      </p>
+      {show === "purchases" ? (
+        <p>
+          One-time repo purchases: <strong>{recent.length}</strong> in the last 30 days ({totals(recent)}), <strong>{real.length}</strong> in all (
+          {totals(real)}){tests ? `, not counting ${tests} in test mode` : ""}. Amounts are before tax.{" "}
+          <a href="/api/admin/purchases?format=csv" download>
+            Download purchases as CSV
+          </a>
+        </p>
+      ) : (
+        <p>
+          Pro: <strong>{running.length}</strong> running ({plans("month")} monthly, {plans("year")} yearly). Monthly revenue and cancellations are on{" "}
+          <a href="/admin/money">Revenue</a>.
+        </p>
+      )}
 
-      <h2>One-time purchases</h2>
-      {purchases.length ? (
+      {show === "purchases" && (purchases.length ? (
         <div className="doc-table-wrap">
           <table className="doc-table">
             <thead>
@@ -115,10 +122,9 @@ export function PurchasesAdmin() {
         </div>
       ) : (
         <p>No one-time purchases yet.</p>
-      )}
+      ))}
 
-      <h2>Pro subscriptions</h2>
-      {subscriptions.length ? (
+      {show === "pro" && (subscriptions.length ? (
         <div className="doc-table-wrap">
           <table className="doc-table">
             <thead>
@@ -161,7 +167,7 @@ export function PurchasesAdmin() {
         </div>
       ) : (
         <p>No Pro subscriptions yet.</p>
-      )}
+      ))}
     </>
   );
 }

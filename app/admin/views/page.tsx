@@ -3,12 +3,12 @@ import { DocPage } from "../../doc";
 import { AdminNav } from "../nav";
 import { ViewsAdmin } from "./view";
 
-export const metadata: Metadata = { title: "Views (admin)", robots: { index: false, follow: false } };
+export const metadata: Metadata = { title: "Manuals (admin)", robots: { index: false, follow: false } };
 
-// Real views per manual (seen in a browser) beside the old server-load count. Only for ADMIN_GITHUB_LOGINS (checked by the API).
+// Real views per manual (seen in a browser), and the ones growing fastest. Only for ADMIN_GITHUB_LOGINS (checked by the API).
 export default function AdminViewsPage() {
   return (
-    <DocPage eyebrow="Admin" title="Views" wide>
+    <DocPage eyebrow="Admin" title="Manuals" wide>
       <AdminNav current="views" />
       <ViewsAdmin />
     </DocPage>

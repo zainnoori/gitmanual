@@ -244,7 +244,7 @@ export type ChatStats = {
   limits: { answersPerDay: number; dailyUsd: number };
 };
 
-// For the admin page (app/admin/chat): answers, people and spend per day (free and Pro together), who used all their
+// For Admin → AI (app/admin/chat): answers, people and spend per day (free and Pro together), who used all their
 // free answers, and the chats open right now. Spend counts unsettled reservations at their worst case, as the daily cap does.
 export async function chatStats(days = 14, now = Date.now()): Promise<ChatStats> {
   const since = utcDay(now - (days - 1) * DAY);

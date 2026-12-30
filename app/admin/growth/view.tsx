@@ -32,7 +32,8 @@ const METRICS: Metric[] = [
   { key: "problems", label: "Problems and messages", format: n },
 ];
 
-export function GrowthAdmin() {
+// The growth report (app/api/admin/growth), shared by Growth → Trends, Growth → Manuals and Money → Revenue.
+function useGrowth() {
   const [data, setData] = useState<GrowthReport | null>(null);
   const [error, setError] = useState<"denied" | string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -51,15 +52,26 @@ export function GrowthAdmin() {
       .finally(() => setBusy(false));
   }, []);
   useEffect(() => load(false), [load]);
+  return { data, error, busy, load };
+}
 
+// Loading, "admins only" and errors, the same on each tab.
+function gate(back: string, data: GrowthReport | null, error: string | null) {
   if (error === "denied")
     return (
       <p>
-        Admins only. <a href="/api/github/connect?signin=1&back=/admin/growth">Sign in with GitHub</a> with an account listed in <code>ADMIN_GITHUB_LOGINS</code>.
+        Admins only. <a href={`/api/github/connect?signin=1&back=${back}`}>Sign in with GitHub</a> with an account listed in <code>ADMIN_GITHUB_LOGINS</code>.
       </p>
     );
   if (error && !data) return <p role="alert">{error}</p>;
   if (!data) return <p>Loading…</p>;
+  return null;
+}
+
+export function GrowthAdmin() {
+  const { data, error, busy, load } = useGrowth();
+  const blocked = gate("/admin/growth", data, error);
+  if (blocked || !data) return blocked;
 
   const { last7: a, prev7: b, pro } = data;
   const tiles = [
@@ -96,7 +108,7 @@ export function GrowthAdmin() {
           </li>
         ))}
         <li>
-          <a href="/admin/purchases">
+          <a href="/admin/money">
             <span className="admin-tile-value">{usd(pro.mrr)}</span>
             <span className="admin-tile-label">Pro, a month</span>
             <small>
@@ -122,7 +134,26 @@ export function GrowthAdmin() {
 
       <WeekTable weeks={data.weeks} conversion={conversion} />
 
-      <h2>Money</h2>
+      <h2>Not measured here yet</h2>
+      <ul className="growth-gaps">
+        <li>Where visitors come from (Google, GitHub badges, the extension, the newsletter): Vercel Analytics → Referrers.</li>
+        <li>Google search clicks, impressions and pages indexed: Search Console.</li>
+        <li>Newsletter subscribers and opens: Resend → Audiences and Broadcasts.</li>
+        <li>Chrome extension users: Chrome Web Store developer dashboard.</li>
+        <li>Database usage against the Turso plan: Turso dashboard → Usage.</li>
+      </ul>
+    </div>
+  );
+}
+
+// Money → Revenue: Pro and report revenue by month, against what the AI chat costs.
+export function MoneyAdmin() {
+  const { data, error } = useGrowth();
+  const blocked = gate("/admin/money", data, error);
+  if (blocked || !data) return blocked;
+  const { pro } = data;
+  return (
+    <div className="growth">
       <p>
         Pro at list prices: <b>{usd(pro.mrr)} a month</b> from {n(pro.month + pro.year)} {pro.month + pro.year === 1 ? "member" : "members"}.{" "}
         {pro.cancelling} {pro.cancelling === 1 ? "is" : "are"} set to cancel at the end of their period; {pro.churned30d} cancelled in the last 30 days.
@@ -153,10 +184,20 @@ export function GrowthAdmin() {
       </div>
       <p className="growth-note">
         Report revenue is in US dollars before tax and Stripe&rsquo;s fee. Pro is paid through Stripe subscriptions and isn&rsquo;t in this table; ads
-        are on <a href="/admin/sponsors">Ads</a>.
+        are on <a href="/admin/sponsors">Ads</a>; each purchase and member is on <a href="/admin/purchases">Purchases</a> and <a href="/admin/pro">Pro</a>.
         {data.otherRevenue.length > 0 && <> Also paid in other currencies: {data.otherRevenue.map((o) => `${(o.cents / 100).toFixed(2)} ${o.currency.toUpperCase()}`).join(", ")}.</>}
       </p>
 
+    </div>
+  );
+}
+
+// Growth → Manuals: the manuals gaining the most views, above the per-manual table.
+export function GrowingManuals() {
+  const { data, error } = useGrowth();
+  if (error === "denied" || !data) return null;
+  return (
+    <div className="growth">
       <h2>Growing fastest</h2>
       {data.growing.length ? (
         <>
@@ -190,49 +231,6 @@ export function GrowthAdmin() {
         <p>No manual got more views than the week before.</p>
       )}
 
-      <h2>Asked for, not built yet</h2>
-      {data.interest.length ? (
-        <>
-          <p>Clicks on &ldquo;coming soon&rdquo; buttons, one per visitor, manual and day.</p>
-          <div className="doc-table-wrap">
-            <table className="doc-table">
-              <thead>
-                <tr>
-                  <th scope="col">Feature</th>
-                  <th scope="col">Last 7 days</th>
-                  <th scope="col">The 7 before</th>
-                </tr>
-              </thead>
-              <tbody>
-                {data.interest.map((i) => (
-                  <tr key={i.feature}>
-                    <th scope="row">{i.feature}</th>
-                    <td className="num">{n(i.last7)}</td>
-                    <td className="num">{n(i.prev7)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </>
-      ) : (
-        <p>No clicks on &ldquo;coming soon&rdquo; buttons in the last 14 days.</p>
-      )}
-
-      <h2>API and MCP</h2>
-      <p>
-        {n(data.api.keys)} {data.api.keys === 1 ? "key" : "keys"}, {n(data.api.active7d)} used in the last 7 days, {n(data.api.uses)} requests in all.
-        Per-key use is on <a href="/admin/keys">API keys</a>.
-      </p>
-
-      <h2>Not measured here yet</h2>
-      <ul className="growth-gaps">
-        <li>Where visitors come from (Google, GitHub badges, the extension, the newsletter): Vercel Analytics → Referrers.</li>
-        <li>Google search clicks, impressions and pages indexed: Search Console.</li>
-        <li>Newsletter subscribers and opens: Resend → Audiences and Broadcasts.</li>
-        <li>Chrome extension users: Chrome Web Store developer dashboard.</li>
-        <li>Database usage against the Turso plan: Turso dashboard → Usage.</li>
-      </ul>
     </div>
   );
 }

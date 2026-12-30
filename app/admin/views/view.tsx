@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import type { RepoViews } from "@/lib/db";
+import { GrowingManuals } from "../growth/view";
 
 type Row = RepoViews & { fullName: string };
 const n = (x: number) => x.toLocaleString();
@@ -30,10 +31,11 @@ export function ViewsAdmin() {
 
   return (
     <>
+      <GrowingManuals />
+      <h2>Every manual</h2>
       <p>
         <b>Real views</b> are counted in the browser once a manual has been on screen for 2 seconds: no crawlers, reloads before that, API calls or
-        prefetches. A visitor counts once per manual per day, without cookies. The <b>old count</b> is every server load since the manual was
-        added; it still orders the shelf. Days are in UTC.
+        prefetches. A visitor counts once per manual per day, without cookies. Days are in UTC.
       </p>
       {rows.length === 0 ? (
         <p>No real views yet: they start counting from this release.</p>
@@ -47,7 +49,6 @@ export function ViewsAdmin() {
                 <th scope="col">Visitors, 7 days</th>
                 <th scope="col">Views, 30 days</th>
                 <th scope="col">Visitors, 30 days</th>
-                <th scope="col">Old count</th>
               </tr>
             </thead>
             <tbody>
@@ -60,7 +61,6 @@ export function ViewsAdmin() {
                   <td className="num">{n(r.week.visitors)}</td>
                   <td className="num">{n(r.month.views)}</td>
                   <td className="num">{n(r.month.visitors)}</td>
-                  <td className="num">{n(r.serverLoads)}</td>
                 </tr>
               ))}
             </tbody>
