@@ -1,3 +1,4 @@
+import { gunzipSync, gzipSync } from "node:zlib";
 import { createClient, type Client } from "@libsql/client";
 import { FACETS_VERSION, facetsOf } from "./facets";
 import { notifyDbTrouble } from "./notify";
@@ -23,6 +24,15 @@ export type RepoCard = {
 
 // saves: how many people have it saved (not dropped), for the manual's header; read with the votes in one round trip.
 export type Votes = { worked: number; stuck: number; byOs: Record<string, { worked: number; stuck: number }>; saves?: number };
+
+// Values worked out from many rows and saved as one, so each server reads one row instead of all of them
+// (see loadFacetIndex). Also made on first use, without a SCHEMA_VERSION bump.
+const SNAPSHOT_TABLE = `CREATE TABLE IF NOT EXISTS snapshots (
+    k TEXT PRIMARY KEY,             -- e.g. "facet_index"
+    data BLOB,                      -- gzipped JSON; empty until the first build
+    at INTEGER NOT NULL,            -- when data was built (ms); 0 = rebuild on the next read
+    claimed_at INTEGER NOT NULL DEFAULT 0 -- when a server started rebuilding it (ms); 0 = nobody
+  );`;
 
 const SCHEMA = `
   CREATE TABLE IF NOT EXISTS repos (
@@ -214,6 +224,7 @@ const SCHEMA = `
     v TEXT NOT NULL,                -- JSON, edited on /admin
     updated_at INTEGER NOT NULL
   );
+  ${SNAPSHOT_TABLE}
   CREATE TABLE IF NOT EXISTS sponsors (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     name TEXT NOT NULL,
@@ -578,8 +589,8 @@ export function repoHidden(key: string): Promise<boolean> {
 
 // GitHub said the repo is gone. Never overwrites an admin's "hidden".
 export function markGoneFromGitHub(key: string, fullName: string, note: string): Promise<void> {
-  facetCache = null;
   return safely(undefined, async (c) => {
+    await staleFacetIndex(c);
     await c.execute({
       sql: `INSERT INTO repo_gone (key, full_name, reason, at, note) VALUES (?, ?, 'github', ?, ?)
             ON CONFLICT (key) DO UPDATE SET at = excluded.at, note = excluded.note WHERE repo_gone.reason = 'github'`,
@@ -589,20 +600,22 @@ export function markGoneFromGitHub(key: string, fullName: string, note: string):
 }
 
 export async function hideRepo(key: string, fullName: string, note: string | null, by: string): Promise<void> {
-  facetCache = null;
-  await strictly((c) =>
-    c.execute({
+  await strictly(async (c) => {
+    await c.execute({
       sql: `INSERT INTO repo_gone (key, full_name, reason, at, note, by) VALUES (?, ?, 'hidden', ?, ?, ?)
             ON CONFLICT (key) DO UPDATE SET full_name = excluded.full_name, reason = 'hidden', at = excluded.at, note = excluded.note, by = excluded.by`,
       args: [baseKey(key), fullName, Date.now(), note?.slice(0, 300) || null, by],
-    }),
-  );
+    });
+    await staleFacetIndex(c);
+  });
 }
 
 // Back on the shelf (either kind). A repo still gone from GitHub is marked again on its next re-read.
 export async function unhideRepo(key: string): Promise<void> {
-  facetCache = null;
-  await strictly((c) => c.execute({ sql: "DELETE FROM repo_gone WHERE key = ?", args: [baseKey(key)] }));
+  await strictly(async (c) => {
+    await c.execute({ sql: "DELETE FROM repo_gone WHERE key = ?", args: [baseKey(key)] });
+    await staleFacetIndex(c);
+  });
 }
 
 export async function goneRepos(): Promise<GoneRepo[]> {
@@ -822,35 +835,105 @@ type FacetRow = {
   facets: string;
 };
 type FacetIndex = { at: number; rows: FacetRow[]; df: Map<string, number> };
-const FACET_INDEX_MS = 10 * 60e3;
+
+// Reading the index from repos costs one row read per repo (~4,500 in Dec 2026). Every server used to read it when it
+// started, every 10 minutes, and again after every failed read: ~98% of all database reads, enough to fill Turso's
+// connection limit and time out every other query for over a week (Dec 2026). Now one server at a time rebuilds it,
+// at most every SNAPSHOT_MS, and saves it gzipped as a single row of `snapshots`; every other server reads that row.
+const SNAPSHOT_KEY = "facet_index";
+const SNAPSHOT_MS = 30 * 60e3; // the saved copy is rebuilt once it's older than this, or marked stale (at = 0)
+const CLAIM_MS = 3 * 60e3; // a rebuild that hasn't finished by then can be taken over by another server
+const FACET_INDEX_MS = 5 * 60e3; // how often a server looks for a newer saved copy (one row read)
+// Waits after failed reads, so a slow database isn't asked again on every page (that made it slower still).
+const RETRY_MS = [30e3, 60e3, 2 * 60e3, 5 * 60e3, 10 * 60e3];
 let facetCache: FacetIndex | null = null;
 let facetLoad: Promise<FacetIndex | null> | null = null;
+let facetCheckedAt = 0;
+let facetFails = 0;
+let facetRetryAt = 0;
 
-// One read at a time per server. A failed read keeps the last good copy (it used to keep an empty one for an hour,
-// which hid every suggestion), and the next call tries again.
+type PackedRow = [string, string, string | null, number, string | null, string, number | null, string];
+
+function buildIndex(rows: FacetRow[], at: number): FacetIndex {
+  // How many repos share each topic: rare topics ("fediverse") say much more about a repo than common ones ("ai").
+  const df = new Map<string, number>();
+  for (const r of rows) for (const t of r.facets.split(" ")) if (t.startsWith("t:")) df.set(t, (df.get(t) ?? 0) + 1);
+  return { at, rows, df };
+}
+
+function packIndex(rows: FacetRow[]): Uint8Array {
+  const packed: PackedRow[] = rows.map((r) => [r.key, r.fullName, r.description, r.stars, r.language, r.difficulty, r.risingAt, r.facets]);
+  return gzipSync(JSON.stringify(packed));
+}
+
+function unpackIndex(data: ArrayBuffer | Uint8Array, at: number): FacetIndex {
+  const packed = JSON.parse(gunzipSync(Buffer.from(data as ArrayBuffer)).toString("utf8")) as PackedRow[];
+  const rows = packed.map(([key, fullName, description, stars, language, difficulty, risingAt, facets]) => ({ key, fullName, description, stars, language, difficulty, risingAt, facets }));
+  return buildIndex(rows, at);
+}
+
+// The full read (repos_shelf only, never the manuals): only the server that claimed the rebuild runs it.
+async function scanShelf(c: Client): Promise<FacetRow[]> {
+  const { rows } = await c.execute("SELECT key, full_name, description, stars, language, difficulty, rising_at, facets FROM repos WHERE key NOT LIKE '%@%' AND key NOT IN (SELECT key FROM repo_gone)");
+  return rows.map((r) => ({
+    key: String(r.key),
+    fullName: String(r.full_name),
+    description: r.description == null ? null : String(r.description),
+    stars: Number(r.stars),
+    language: r.language == null ? null : String(r.language),
+    difficulty: String(r.difficulty),
+    risingAt: r.rising_at == null ? null : Number(r.rising_at),
+    facets: r.facets == null ? "" : String(r.facets),
+  }));
+}
+
+// One read at a time per server. A failed read keeps the last good copy and waits (RETRY_MS) before trying again.
 function loadFacetIndex(): Promise<FacetIndex | null> {
-  facetLoad ??= safely<FacetIndex | null>(
-    null,
+  facetCheckedAt = Date.now();
+  facetLoad ??= safely<FacetIndex | null | "failed">(
+    "failed",
     async (c) => {
-      const { rows } = await c.execute("SELECT key, full_name, description, stars, language, difficulty, rising_at, facets FROM repos WHERE key NOT LIKE '%@%' AND key NOT IN (SELECT key FROM repo_gone)");
-      const list: FacetRow[] = rows.map((r) => ({
-        key: String(r.key),
-        fullName: String(r.full_name),
-        description: r.description == null ? null : String(r.description),
-        stars: Number(r.stars),
-        language: r.language == null ? null : String(r.language),
-        difficulty: String(r.difficulty),
-        risingAt: r.rising_at == null ? null : Number(r.rising_at),
-        facets: r.facets == null ? "" : String(r.facets),
-      }));
-      // How many repos share each topic: rare topics ("fediverse") say much more about a repo than common ones ("ai").
-      const df = new Map<string, number>();
-      for (const r of list) for (const t of r.facets.split(" ")) if (t.startsWith("t:")) df.set(t, (df.get(t) ?? 0) + 1);
-      return { at: Date.now(), rows: list, df };
+      const now = Date.now();
+      // The saved copy's bytes come back only when they're newer than this server's.
+      const read = () =>
+        c.execute({ sql: "SELECT at, CASE WHEN at > ? THEN data END AS data FROM snapshots WHERE k = ?", args: [facetCache?.at ?? -1, SNAPSHOT_KEY] });
+      const res = await read().catch(async (e) => {
+        // Made here rather than by a SCHEMA_VERSION bump, which would run the whole setup on every new server.
+        if (!/no such table/i.test(String(e))) throw e;
+        await c.execute(SNAPSHOT_TABLE);
+        return read();
+      });
+      const row = res.rows[0];
+      const at = row ? Number(row.at) : 0;
+      if (row?.data != null) facetCache = unpackIndex(row.data as ArrayBuffer, at); // usable now, even if rebuilt below
+      if (row && now - at < SNAPSHOT_MS) return facetCache;
+      // Old or missing: one server claims the rebuild; the others keep the copy they have meanwhile.
+      const claim = await c.execute({
+        sql: `INSERT INTO snapshots (k, at, claimed_at) VALUES (?, 0, ?)
+              ON CONFLICT (k) DO UPDATE SET claimed_at = excluded.claimed_at WHERE snapshots.claimed_at < ? AND snapshots.at < ?`,
+        args: [SNAPSHOT_KEY, now, now - CLAIM_MS, now - SNAPSHOT_MS],
+      });
+      if (!claim.rowsAffected) return facetCache;
+      const rows = await scanShelf(c);
+      const built = Date.now();
+      // Saved only if nobody marked it stale meanwhile (that clears the claim), so a newer change isn't lost.
+      await c
+        .execute({ sql: "UPDATE snapshots SET data = ?, at = ?, claimed_at = 0 WHERE k = ? AND claimed_at = ?", args: [packIndex(rows), built, SNAPSHOT_KEY, now] })
+        .catch((e) => console.error("gitmanual db: couldn't save the shelf index:", e));
+      return buildIndex(rows, built);
     },
     Infinity,
   )
-    .then((index) => (index ? (facetCache = index) : null))
+    .then((index) => {
+      if (index === "failed") {
+        facetRetryAt = Date.now() + RETRY_MS[Math.min(facetFails++, RETRY_MS.length - 1)];
+        return facetCache;
+      }
+      facetFails = 0;
+      facetRetryAt = 0;
+      if (index) facetCache = index;
+      return facetCache;
+    })
     .finally(() => (facetLoad = null));
   return facetLoad;
 }
@@ -858,13 +941,22 @@ function loadFacetIndex(): Promise<FacetIndex | null> {
 // The index, or null when there's none yet and the first read takes longer than a page waits. An older copy is
 // used straight away while a newer one is read in the background.
 async function facetIndex(): Promise<FacetIndex | null> {
+  const now = Date.now();
   if (facetCache) {
-    if (Date.now() - facetCache.at > FACET_INDEX_MS) void loadFacetIndex();
+    if (now - facetCheckedAt > FACET_INDEX_MS && now >= facetRetryAt) void loadFacetIndex();
     return facetCache;
   }
+  if (now < facetRetryAt) return null;
   let timer: ReturnType<typeof setTimeout> | undefined;
   const late = new Promise<null>((resolve) => (timer = setTimeout(() => resolve(null), PAGE_WAIT_MS)));
   return Promise.race([loadFacetIndex(), late]).finally(() => clearTimeout(timer));
+}
+
+// A repo left or came back to the shelf: the saved index is rebuilt on the next read. This server keeps its copy
+// until then instead of dropping it (which made the next page wait for a full read).
+function staleFacetIndex(c: Client): Promise<unknown> {
+  facetCheckedAt = 0;
+  return c.execute({ sql: "UPDATE snapshots SET at = 0, claimed_at = 0 WHERE k = ?", args: [SNAPSHOT_KEY] }).catch(() => {});
 }
 
 // How many repos match each facets query (same rules as facetRepos), from the in-memory index: cheap enough for the homepage.
