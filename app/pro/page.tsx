@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { POOLS } from "@/lib/budget";
 import { CHAT } from "@/lib/chat";
+import { activePromo } from "@/lib/promo";
 import { planPrices, PRO_ENABLED } from "@/lib/stripe";
 import { Plans } from "./plans";
 
@@ -34,6 +35,7 @@ export default async function ProPage() {
 
       <Plans prices={prices && { month: prices.month.amount, year: prices.year.amount, currency: prices.month.currency }} free={POOLS.user.answersPerDay}
         contact
+        promo={activePromo()}
       />
 
       <section className="pro-preview" aria-labelledby="pro-preview">

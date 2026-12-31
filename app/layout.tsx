@@ -5,6 +5,9 @@ import { Analytics } from "@vercel/analytics/next";
 import { Bricolage_Grotesque, Geist, Geist_Mono } from "next/font/google";
 import { AD_FREE_COOKIE, proUrl } from "@/lib/site";
 import { NEWSLETTER_ENABLED } from "@/lib/newsletter";
+import { activePromo, PROMO_CLOSED_KEY } from "@/lib/promo";
+import { planPrices } from "@/lib/stripe";
+import { PromoBanner } from "./promo-banner";
 import { NewsletterSignup } from "./newsletter-signup";
 import { ReportProblem } from "./report-problem";
 import { LaunchBanner, Logo, NavLinks } from "./ui";
@@ -54,6 +57,21 @@ async function repoStars(): Promise<number | null> {
 
 const NO_ADS_FLAG = `try{if(/(^|; )${AD_FREE_COOKIE}=/.test(document.cookie))document.documentElement.setAttribute("data-noads","")}catch(e){}`;
 
+// The one-time Pro offer strip (lib/promo.ts) and the monthly price it strikes through. The price is Stripe's, kept
+// for ten minutes (lib/stripe.ts); if Stripe is slow the strip goes without it rather than holding up the page.
+async function promoStrip() {
+  const promo = PRO ? activePromo() : null;
+  if (!promo) return null;
+  const prices = await Promise.race([planPrices(), new Promise<null>((r) => setTimeout(() => r(null), 1500))]);
+  const flag = `try{if(localStorage.getItem(${JSON.stringify(PROMO_CLOSED_KEY)}))document.documentElement.setAttribute("data-promo-closed","")}catch(e){}`;
+  return (
+    <>
+      <script dangerouslySetInnerHTML={{ __html: flag }} />
+      <PromoBanner promo={promo} month={prices?.month.amount ?? null} currency={prices?.month.currency ?? "usd"} />
+    </>
+  );
+}
+
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const repo = REPO_URL?.replace(/\/$/, "") ?? null;
   return (
@@ -64,7 +82,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <a className="skip" href="#main">
           Skip to content
         </a>
-        {LAUNCH_URL && <LaunchBanner url={LAUNCH_URL} />}
+        {LAUNCH_URL ? <LaunchBanner url={LAUNCH_URL} /> : await promoStrip()}
         <header className="nav">
           <div className="wrap nav-inner">
             <Link className="wordmark" href="/">

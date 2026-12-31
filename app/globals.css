@@ -72,6 +72,38 @@ h1, h2, h3 { text-wrap: balance; margin: 0; }
 .launch a:focus-visible, .launch-x:focus-visible { outline: 2px solid var(--wrench); outline-offset: 2px; border-radius: 4px; }
 .launch-x { position: absolute; right: 8px; top: 50%; translate: 0 -50%; width: 32px; height: 32px; border: 0; border-radius: 8px; background: none; color: inherit; font-size: 20px; line-height: 1; cursor: pointer; }
 .launch-x:hover { background: color-mix(in srgb, var(--paper) 14%, transparent); }
+/* The one-time Pro offer strip (app/promo-banner.tsx), on the launch strip's base: burnt orange, which white text
+   reads on (5:1), with the fireworks canvas behind the link. */
+html[data-noads] .promo, html[data-promo-closed] .promo { display: none; }
+.promo { min-height: 56px; padding-top: 8px; padding-bottom: 8px; overflow: hidden; background: #c2410c; color: #fff; }
+.promo > a { position: relative; z-index: 1; display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 20px; }
+.promo a:hover { text-decoration: none; }
+.promo a:focus-visible, .promo .launch-x:focus-visible { outline-color: #fff; }
+.promo .launch-x { z-index: 1; }
+.promo .launch-x:hover { background: rgb(255 255 255 / 16%); }
+.promo .promo-hello { color: #fff; font: 800 16px/1.2 var(--display); letter-spacing: -0.01em; }
+.promo s { opacity: 0.7; margin-right: 4px; }
+.promo .promo-long b, .promo .promo-short b { color: #fff; font-weight: 800; font-size: 1.15em; }
+.promo-short { display: none; }
+.promo-sky { position: absolute; top: 0; left: 0; max-width: none; image-rendering: pixelated; pointer-events: none; }
+.promo-clock { display: inline-flex; align-items: baseline; gap: 8px; }
+.promo-clock small { font-size: 12px; font-weight: 600; }
+.promo-clock span { font: 600 17px/1 var(--font-mono); font-variant-numeric: tabular-nums; padding: 6px 10px; border-radius: 8px; background: rgb(0 0 0 / 22%); }
+.promo-go { padding: 8px 16px; border-radius: 8px; background: #fff; color: var(--ink); font-weight: 600; transition: background 0.15s; }
+.promo a:hover .promo-go { background: var(--paper); }
+/* Phones: one row, tighter, the clock only where it fits. */
+@media (max-width: 760px) {
+  .promo { padding-left: 12px; padding-right: 44px; }
+  .promo > a { flex-wrap: nowrap; gap: 10px; white-space: nowrap; font-size: 14px; }
+  .promo-long, .promo .promo-hello, .promo-clock small { display: none; }
+  .promo-short { display: inline; }
+  .promo-clock span { font-size: 13px; padding: 5px 7px; }
+  .promo-go { padding: 7px 12px; }
+  .promo .launch-x { right: 4px; }
+}
+@media (max-width: 520px) { .promo-clock { display: none; } }
+@media (max-width: 350px) { .promo-monthly { display: none; } }
+@media (prefers-reduced-motion: reduce) { .promo-go { transition: none; } }
 /* Carbon ad (app/carbon.tsx): one per page, in a box sized to the cover format so it doesn't shift the page. */
 .ad { flex: none; width: 100%; max-width: 330px; min-height: 280px; }
 .ad-placeholder { display: grid; place-content: center; gap: 4px; text-align: center; border: 2px dashed var(--line-strong); border-radius: 12px; background: var(--sheet); color: var(--pencil); font-size: var(--fs-small); }
@@ -1644,6 +1676,26 @@ button.fb-media { width: 100%; padding: 0; border: 0; border-block: 1.5px solid 
 .pro-price { margin: 0; color: var(--pencil); font-size: var(--fs-small); }
 .pro-price strong { color: var(--ink); font: 800 40px/1 var(--display); letter-spacing: -0.03em; margin-right: 2px; }
 .pro-price span { white-space: nowrap; }
+.pro-price .pro-was { font: 600 22px/1 var(--display); color: var(--pencil); margin-right: 4px; }
+/* The offer on /pro (PromoPanel in app/promo-banner.tsx): the strip's news, big, with the fireworks in between. */
+.promo-panel { position: relative; isolation: isolate; overflow: hidden; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 18px 32px; margin-bottom: 28px; padding: 24px 28px; border: 2px solid var(--ink); border-radius: 18px; background: var(--ink); color: var(--paper); box-shadow: 4px 4px 0 var(--wrench); }
+.promo-panel .promo-sky { z-index: -1; }
+.promo-panel-text { display: grid; gap: 6px; font-size: 16px; font-weight: 500; }
+.promo-panel-text strong { font: 800 36px/1.1 var(--display); letter-spacing: -0.02em; color: var(--wrench); }
+.promo-panel-text b { color: #ffc94d; font-weight: 700; }
+.promo-panel-text s { opacity: 0.6; }
+.promo-panel-time { display: grid; gap: 6px; justify-items: end; }
+.promo-panel-time small { font-size: 13px; color: color-mix(in srgb, var(--paper) 75%, transparent); }
+.promo-panel-clock { display: flex; gap: 14px; }
+.promo-panel-clock span { display: inline-flex; align-items: baseline; gap: 2px; }
+.promo-panel-clock b { font: 500 34px/1 var(--font-mono); font-variant-numeric: tabular-nums; }
+.promo-panel-clock i { font-style: normal; font-size: 14px; color: color-mix(in srgb, var(--paper) 75%, transparent); }
+@media (max-width: 760px) {
+  .promo-panel { padding: 18px; }
+  .promo-panel-text strong { font-size: 30px; }
+  .promo-panel-time { justify-items: start; }
+  .promo-panel-clock b { font-size: 28px; }
+}
 .pro-toggle { display: inline-flex; justify-self: start; padding: 3px; border: 1.5px solid var(--ink); border-radius: 999px; background: var(--paper); }
 .pro-toggle button { border: 0; background: none; border-radius: 999px; padding: 6px 14px; font: var(--ui); font-size: var(--fs-meta); cursor: pointer; display: inline-flex; gap: 6px; align-items: baseline; }
 .pro-toggle button.on { background: var(--ink); color: var(--sheet); }

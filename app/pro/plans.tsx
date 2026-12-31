@@ -1,8 +1,10 @@
 "use client";
 
 import { useEffect, useState, type ReactNode } from "react";
+import { type Promo, promoPrice } from "@/lib/promo";
 import { sitePath } from "@/lib/site";
 import { BuyRepo, REPO_PRICE } from "../buy-repo";
+import { PromoPanel } from "../promo-banner";
 import { openContact } from "../report-problem";
 
 // The plan cards on /pro. Prices come from Stripe (rendered on the server); who's signed in and whether they have
@@ -63,7 +65,7 @@ function Feature({ icon, title, children }: { icon: keyof typeof ICONS; title: s
   );
 }
 
-export function Plans({ prices: saved, free, contact }: { prices: Prices; free: number; contact: boolean }) {
+export function Plans({ prices: saved, free, contact, promo }: { prices: Prices; free: number; contact: boolean; promo?: Promo | null }) {
   const [plan, setPlan] = useState<Plan>("month"); // monthly first: the smaller number to start from
   const [status, setStatus] = useState<Status | null>(null);
   const [busy, setBusy] = useState(false);
@@ -113,6 +115,9 @@ export function Plans({ prices: saved, free, contact }: { prices: Prices; free: 
   // The page is saved for 10 minutes with the prices it was built with; if those were missing, the live ones from
   // /api/pro fill in, so the card never waits on the next rebuild.
   const prices = saved ?? status?.prices ?? null;
+  // The one-time offer (lib/promo.ts). The page is saved for 10 minutes, so it may outlive the deadline by that
+  // much; checkout stops giving the discount right on time.
+  const offer = promo ?? null;
   const saving = prices ? Math.round((1 - prices.year / (prices.month * 12)) * 100) : 0;
   const sub = status?.subscription;
   // Came from a repo's page (the PDF button, a locked report): that one repo can be bought on its own.
@@ -149,6 +154,7 @@ export function Plans({ prices: saved, free, contact }: { prices: Prices; free: 
           <BuyRepo repo={repo} back={back!} signedIn={Boolean(status?.login)} className="btn pro-btn" />
         </section>
       )}
+      {offer && !status?.pro && <PromoPanel promo={offer} month={prices?.month ?? null} currency={prices?.currency ?? "usd"} />}
       <div className="pro-plans">
         <section className="pro-card" aria-labelledby="plan-free">
           <h2 id="plan-free">Free</h2>
@@ -188,10 +194,17 @@ export function Plans({ prices: saved, free, contact }: { prices: Prices; free: 
                   </button>
                 ))}
               </div>
-              <p className="pro-price">
-                <strong>{money(prices[plan], prices.currency)}</strong> / {plan}
-                {plan === "year" && <span> · {money(Math.round(prices.year / 12), prices.currency)} a month</span>}
-              </p>
+              {plan === "month" && offer ? (
+                <p className="pro-price">
+                  <s className="pro-was">{money(prices.month, prices.currency)}</s> <strong>{money(promoPrice(prices.month), prices.currency)}</strong> /
+                  month
+                </p>
+              ) : (
+                <p className="pro-price">
+                  <strong>{money(prices[plan], prices.currency)}</strong> / {plan}
+                  {plan === "year" && <span> · {money(Math.round(prices.year / 12), prices.currency)} a month</span>}
+                </p>
+              )}
             </>
           ) : (
             <p className="pro-price">Prices are loading. Refresh in a moment.</p>
