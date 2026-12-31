@@ -63,7 +63,10 @@ export async function loadRepo(
   const summary = read === "error" ? null : read.summary;
   const cached = saved && saved !== "error" && (saved.data as RepoData).version === VERSION ? saved : null;
   if (cached && !opts.fresh) {
-    if (!opts.bot && Date.now() - cached.analyzedAt >= CACHE_MS) refreshLater(ref, lookup, opts.gate);
+    // A repo already found gone is asked about again at most every CACHE_MS, not on every visit (each one was a GitHub
+    // call that answered 404 again).
+    const askedLately = gone != null && Date.now() - gone < CACHE_MS;
+    if (!opts.bot && !askedLately && Date.now() - cached.analyzedAt >= CACHE_MS) refreshLater(ref, lookup, opts.gate);
     if (opts.view) viewed(lookup);
     return { key: lookup, data: cached.data as RepoData, analyzedAt: cached.analyzedAt, cached: true, gone, summary };
   }

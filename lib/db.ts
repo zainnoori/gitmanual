@@ -590,12 +590,15 @@ export function repoHidden(key: string): Promise<boolean> {
 // GitHub said the repo is gone. Never overwrites an admin's "hidden".
 export function markGoneFromGitHub(key: string, fullName: string, note: string): Promise<void> {
   return safely(undefined, async (c) => {
-    await staleFacetIndex(c);
-    await c.execute({
-      sql: `INSERT INTO repo_gone (key, full_name, reason, at, note) VALUES (?, ?, 'github', ?, ?)
-            ON CONFLICT (key) DO UPDATE SET at = excluded.at, note = excluded.note WHERE repo_gone.reason = 'github'`,
-      args: [baseKey(key), fullName, Date.now(), note.slice(0, 300)],
-    });
+    const args = [baseKey(key), fullName, Date.now(), note.slice(0, 300)];
+    // Only a repo newly gone changes the shelf. Marking the shelf index stale on every re-read of an already-gone repo
+    // kept it from ever being saved and had every server read the whole shelf again (Dec 2026).
+    const added = await c.execute({ sql: "INSERT OR IGNORE INTO repo_gone (key, full_name, reason, at, note) VALUES (?, ?, 'github', ?, ?)", args });
+    if (added.rowsAffected) {
+      await staleFacetIndex(c);
+      return;
+    }
+    await c.execute({ sql: "UPDATE repo_gone SET at = ?, note = ? WHERE key = ? AND reason = 'github'", args: [args[2], args[3], args[0]] });
   });
 }
 
